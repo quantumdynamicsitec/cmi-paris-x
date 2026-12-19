@@ -1,0 +1,32 @@
+SITE CMI PARIS X - APPLICATION MONOPAGE
+
+LANCER LE SITE EN LOCAL
+  Double-cliquer sur « lancer-site.bat ».
+  Le navigateur s'ouvre sur http://localhost:8080.
+  Fermer la fenêtre noire pour arrêter le serveur.
+  Une connexion internet est nécessaire (polices, icônes, Tailwind, graphiques, logo de l'université).
+
+METTRE EN LIGNE
+  Voir DEPLOIEMENT.txt (GitHub Pages ou Vercel, gratuit).
+
+ESPACE BUREAU
+  Bouton « Espace bureau » en haut à droite.
+  Identifiants : communiqués au bureau séparément. Le mot de passe par défaut
+  doit être changé dès la première connexion (Paramètres).
+  On y gère : événements, articles, témoignages, fiches des CMI, bureau,
+  abonnés à la newsletter (export CSV), messages, statistiques, demandes RGPD.
+
+À SAVOIR
+  - Les contenus saisis dans l'espace bureau sont enregistrés dans le navigateur
+    de la personne qui les saisit (localStorage). SUR UN SITE EN LIGNE, LES
+    VISITEURS NE LES VOIENT PAS. Pour publier un contenu pour tout le monde, il
+    faut modifier le code, ou passer à WordPress / Softr pour la vraie version.
+  - Vider le cache du navigateur efface ces contenus : utiliser
+    « Télécharger une sauvegarde » dans Paramètres.
+  - Ne jamais déposer dans docs/ un document contenant des données personnelles
+    (téléphones, adresses, e-mails personnels) ou des signatures.
+
+MODIFIER LE CODE
+  La politique de sécurité (CSP) n'autorise que les scripts dont l'empreinte est
+  connue. Après une modification du JavaScript, modifier source/index.template.html
+  puis reconstruire :  python source/build.py source/index.template.html index.html

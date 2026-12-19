@@ -1,0 +1,2562 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+  <!-- =====================================================================
+       ASSOCIATION CMI · Université Paris Nanterre
+       Application monopage (SPA) en un seul fichier : partie publique +
+       espace bureau. Données enregistrées dans le navigateur (localStorage).
+
+       IMPORTANT : sans serveur, la « sécurité » de l'espace bureau reste
+       côté navigateur. Elle protège contre les erreurs et les saisies
+       malveillantes affichées sur la page (XSS), mais une personne qui
+       ouvre les outils de développement peut contourner la connexion.
+       Pour la mise en ligne réelle, l'espace bureau doit passer par
+       WordPress / Softr (voir le cahier des charges).
+       ===================================================================== -->
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <!-- Politique de sécurité du contenu : seuls les scripts listés (CDN + scripts
+       internes identifiés par leur empreinte) peuvent s'exécuter. -->
+  <meta http-equiv="Content-Security-Policy" content="__CSP__">
+  <meta name="referrer" content="strict-origin-when-cross-origin">
+  <meta name="description" content="CMI Paris X, l'association des trois Cursus Master en Ingénierie de l'Université Paris Nanterre : événements, accompagnement des projets, réseau alumni et lien avec la fédération CMI France.">
+  <meta name="theme-color" content="#F8F9FA">
+  <title>CMI Paris X · Association des CMI de l'Université Paris Nanterre</title>
+  <link rel="icon" type="image/png" href="assets/favicon.png">
+
+  <!-- Polices : Bitter (titres et notes en italique), Atkinson Hyperlegible (texte, conçue pour la lisibilité) -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:ital,wght@0,400;0,700;1,400&family=Bitter:ital,wght@0,500;0,600;0,700;1,500;1,600&display=swap">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css" crossorigin="anonymous" referrerpolicy="no-referrer">
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.css">
+
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          colors: {
+            papier: '#F8F9FA',
+            sable: { DEFAULT: '#F0E6DA', 200: '#E5D6C5', 300: '#D4BFA8' },
+            encre: { DEFAULT: '#2A2321', 70: '#574C47', 50: '#776A64' },
+            bordeaux: { DEFAULT: '#8E1B2C', 600: '#741523', 50: '#F7E8E7' },
+            terre: { DEFAULT: '#6E3B5E', 300: '#E3B7D1', 50: '#F4E9F0' },
+            sapin: { DEFAULT: '#2F5D4E', 600: '#244A3E', 200: '#BFD8CB', 50: '#E4EEE9' },
+            charbon: '#231D1B',
+            foret: '#1C3830'
+          },
+          fontFamily: {
+            titre: ['Bitter', 'Georgia', 'serif'],
+            sans: ['"Atkinson Hyperlegible"', 'system-ui', 'sans-serif'],
+            main: ['Bitter', 'Georgia', 'serif']
+          }
+        }
+      }
+    };
+  </script>
+
+  <style>
+    /* =========================================================
+       CSS : base, composants maison, transitions (300 ms ease-out)
+       ========================================================= */
+    html { scroll-behavior: smooth; }
+    body {
+      background-color: #F8F9FA;
+      background: linear-gradient(135deg, #F8F9FA 0%, #E9ECEF 100%) fixed;
+      /* variante : background: linear-gradient(135deg, #E2E8F0 0%, #CBD5E1 100%) fixed; */
+      min-height: 100vh;
+      color: #2A2321;
+      -webkit-font-smoothing: antialiased;
+      font-size: 17px;
+    }
+    :focus-visible { outline: 3px solid #6E3B5E; outline-offset: 3px; border-radius: 6px; }
+    ::selection { background: #F0E6DA; }
+    /* Notes d'accent : Bitter en italique (plutôt qu'une police « manuscrite ») */
+    .font-main { font-style: italic; font-weight: 500; font-size: 0.82em; }
+    .font-titre { letter-spacing: -0.01em; }
+
+    /* Fond « papier » : motif discret de bandes, rappel du logo */
+    .fond-motif {
+      background-image:
+        repeating-linear-gradient(135deg, rgba(142,27,44,.045) 0 2px, transparent 2px 26px),
+        radial-gradient(ellipse at 85% 10%, rgba(110,59,94,.12), transparent 55%),
+        radial-gradient(ellipse at 0% 90%, rgba(47,93,78,.10), transparent 50%);
+    }
+
+    /* Soulignement « fait main » sous un mot */
+    .souligne-main { position: relative; white-space: nowrap; }
+    .souligne-main svg { position: absolute; left: -2%; bottom: -0.18em; width: 104%; height: .42em; }
+
+    /* Transitions de vue (routing) */
+    #app { transition: opacity .3s ease-out, transform .3s ease-out; }
+    #app.vue-sortie { opacity: 0; transform: translateY(6px); }
+
+    /* Cartes */
+    .carte { transition: transform .3s ease-out, box-shadow .3s ease-out, border-color .3s ease-out; }
+    .carte:hover { transform: translateY(-4px); box-shadow: 0 18px 40px -24px rgba(42,35,33,.45); }
+    .carte-cmi:hover { border-color: #6E3B5E; }
+
+    /* Cartes inclinées du hero (comme des fiches posées sur un bureau) */
+    .fiche { transition: transform .3s ease-out; box-shadow: 0 14px 30px -18px rgba(42,35,33,.5); }
+    .fiche:hover { transform: rotate(0deg) translateY(-4px) !important; }
+
+    /* Billet d'événement : encoches et pointillés */
+    .billet { position: relative; }
+    .billet-separateur {
+      border-left: 2px dashed #E5D6C5;
+      position: relative;
+    }
+    .billet-separateur::before, .billet-separateur::after {
+      content: ""; position: absolute; left: -11px; width: 20px; height: 20px;
+      background: #F1F3F5; border-radius: 50%;
+    }
+    .billet-separateur::before { top: -11px; }
+    .billet-separateur::after { bottom: -11px; }
+    @media (max-width: 639px) {
+      .billet-separateur { border-left: 0; border-top: 2px dashed #E5D6C5; }
+      .billet-separateur::before, .billet-separateur::after { top: -11px; bottom: auto; }
+      .billet-separateur::before { left: -11px; }
+      .billet-separateur::after { left: auto; right: -11px; }
+    }
+
+    /* Emplacement vide (contenu à venir) */
+    .emplacement-vide {
+      border: 2px dashed #D4BFA8;
+      background: repeating-linear-gradient(135deg, rgba(240,230,218,.5) 0 10px, transparent 10px 20px);
+    }
+
+    /* Boutons */
+    .btn { transition: transform .3s ease-out, background-color .3s ease-out, color .3s ease-out, box-shadow .3s ease-out; }
+    .btn:hover { transform: translateY(-2px); }
+    .btn:active { transform: translateY(0); }
+
+    /* Liens du menu */
+    .lien-nav { position: relative; }
+    .lien-nav::after {
+      content: ""; position: absolute; left: 0; right: 0; bottom: -6px; height: 2px;
+      background: #8E1B2C; transform: scaleX(0); transform-origin: left; transition: transform .3s ease-out;
+    }
+    .lien-nav:hover::after, .lien-nav[aria-current="page"]::after { transform: scaleX(1); }
+
+    /* Barre de navigation : flou au défilement */
+    .nav-floue { background: rgba(248,249,250,.85); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); box-shadow: 0 1px 0 #E5D6C5; }
+
+    /* Logo de l'université : le fond blanc du fichier se fond dans le papier */
+    .logo-upn { mix-blend-mode: multiply; }
+
+    /* Champs de formulaire */
+    .champ {
+      width: 100%; border: 1.5px solid #E5D6C5; background: #fff; border-radius: 12px;
+      padding: .7rem .9rem; transition: border-color .3s ease-out, box-shadow .3s ease-out;
+    }
+    .champ:focus { outline: none; border-color: #6E3B5E; box-shadow: 0 0 0 4px rgba(110,59,94,.18); }
+    .champ[aria-invalid="true"] { border-color: #8E1B2C; }
+    .etiquette { display: block; font-weight: 600; font-size: .92rem; margin-bottom: .35rem; }
+    .erreur-champ { color: #8E1B2C; font-size: .85rem; margin-top: .3rem; min-height: 1em; }
+
+    /* Notifications (toasts) */
+    .toast { animation: toast-entree .3s ease-out; }
+    @keyframes toast-entree { from { opacity: 0; transform: translateY(10px); } to { opacity: 1; transform: none; } }
+
+    /* Fenêtres modales */
+    .modale-fond { background: rgba(42,35,33,.55); }
+    .modale-boite { animation: modale-entree .3s ease-out; max-height: calc(100vh - 2rem); }
+    @keyframes modale-entree { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: none; } }
+
+    /* Contenu d'article */
+    .texte-article p { margin-bottom: 1rem; line-height: 1.75; }
+
+    /* Espace bureau */
+    .admin-lien[aria-current="page"] { background: #F0E6DA; color: #8E1B2C; font-weight: 600; }
+    .tableau th { text-align: left; font-size: .8rem; text-transform: uppercase; letter-spacing: .06em; color: #776A64; font-weight: 600; padding: .6rem .8rem; border-bottom: 1.5px solid #E5D6C5; }
+    .tableau td { padding: .75rem .8rem; border-bottom: 1px solid #F0E6DA; vertical-align: top; }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; }
+    }
+  </style>
+</head>
+
+<body class="font-sans">
+
+  <a href="#app" class="sr-only focus:not-sr-only focus:fixed focus:left-4 focus:top-4 focus:z-[200] focus:rounded-lg focus:bg-encre focus:px-4 focus:py-2 focus:text-papier">Aller au contenu</a>
+
+  <!-- ===================================================================
+       EN-TÊTE PUBLIC
+       =================================================================== -->
+  <div id="entete-public">
+    <!-- Bandeau université -->
+    <div class="border-b border-sable-200 bg-white/60">
+      <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-2 text-sm text-encre-70 lg:px-8">
+        <p class="truncate">Association étudiante de l'Université Paris Nanterre</p>
+        <a href="https://www.parisnanterre.fr/" target="_blank" rel="noopener noreferrer" class="flex shrink-0 items-center" aria-label="Site de l'Université Paris Nanterre (nouvel onglet)">
+          <img data-logo-upn src="" alt="Université Paris Nanterre" class="logo-upn h-7 w-auto">
+        </a>
+      </div>
+    </div>
+
+    <header id="navbar" class="sticky top-0 z-50 transition-all duration-300">
+      <nav class="mx-auto flex h-20 max-w-7xl items-center justify-between gap-6 px-5 lg:px-8" aria-label="Navigation principale">
+        <a href="#accueil" class="flex items-center gap-3" aria-label="CMI Paris X, accueil">
+          <img src="assets/logo-cmi-symbole.png" alt="" class="h-12 w-auto">
+          <span class="leading-tight">
+            <span class="block text-[1rem] font-bold tracking-[0.12em]"><span class="text-bordeaux">CMI</span> PARIS X</span>
+            <span class="block text-[0.66rem] font-bold tracking-[0.16em] text-encre-50">ASSOCIATION DES CMI · NANTERRE</span>
+          </span>
+        </a>
+
+        <ul class="hidden items-center gap-6 text-[0.97rem] font-medium xl:flex" id="menu-principal">
+          <li><a class="lien-nav" href="#accueil">Accueil</a></li>
+          <li><a class="lien-nav" href="#manifeste">Manifeste</a></li>
+          <li><a class="lien-nav" href="#formations">Nos CMI</a></li>
+          <li><a class="lien-nav" href="#evenements">Événements</a></li>
+          <li><a class="lien-nav" href="#articles">Articles</a></li>
+          <li><a class="lien-nav" href="#alumni">Alumni</a></li>
+          <li><a class="lien-nav" href="#documents">Documents</a></li>
+          <li><a class="lien-nav" href="#contact">Contact</a></li>
+        </ul>
+
+        <div class="flex items-center gap-2">
+          <button type="button" data-action="ouvrir-connexion" class="btn hidden items-center gap-2 rounded-full border-2 border-encre px-4 py-2 text-sm font-semibold hover:bg-encre hover:text-papier sm:inline-flex">
+            <i class="fa-solid fa-lock text-xs" aria-hidden="true"></i> Espace bureau
+          </button>
+          <button type="button" id="bouton-menu" class="grid h-11 w-11 place-items-center rounded-full hover:bg-sable xl:hidden" aria-controls="menu-mobile" aria-expanded="false" aria-label="Ouvrir le menu">
+            <i class="fa-solid fa-bars text-lg" aria-hidden="true"></i>
+          </button>
+        </div>
+      </nav>
+
+      <div id="menu-mobile" class="hidden border-t border-sable-200 bg-papier px-5 pb-6 pt-3 xl:hidden">
+        <ul class="flex flex-col text-lg font-medium">
+          <li><a class="block py-2.5" href="#accueil">Accueil</a></li>
+          <li><a class="block py-2.5" href="#manifeste">Manifeste</a></li>
+          <li><a class="block py-2.5" href="#formations">Nos CMI</a></li>
+          <li><a class="block py-2.5" href="#evenements">Événements</a></li>
+          <li><a class="block py-2.5" href="#articles">Articles</a></li>
+          <li><a class="block py-2.5" href="#alumni">Alumni</a></li>
+          <li><a class="block py-2.5" href="#documents">Documents</a></li>
+          <li><a class="block py-2.5" href="#contact">Contact</a></li>
+          <li class="pt-3">
+            <button type="button" data-action="ouvrir-connexion" class="btn inline-flex items-center gap-2 rounded-full border-2 border-encre px-4 py-2 text-sm font-semibold">
+              <i class="fa-solid fa-lock text-xs" aria-hidden="true"></i> Espace bureau
+            </button>
+          </li>
+        </ul>
+      </div>
+    </header>
+  </div>
+
+  <!-- ===================================================================
+       CONTENU (rendu par le routeur)
+       =================================================================== -->
+  <main id="app" tabindex="-1" aria-live="polite"></main>
+
+  <!-- ===================================================================
+       PIED DE PAGE PUBLIC
+       =================================================================== -->
+  <footer id="pied-public" class="mt-24 bg-foret text-papier/85">
+    <div class="mx-auto grid max-w-7xl gap-12 px-5 py-16 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
+      <div>
+        <div class="flex items-center gap-3">
+          <img src="assets/logo-cmi-symbole-clair.png" alt="" class="h-12 w-auto">
+          <p class="font-bold tracking-[0.12em] text-papier"><span class="text-sapin-200">CMI</span> PARIS X</p>
+        </div>
+        <p class="mt-5 leading-relaxed text-papier/75">
+          L'association qui réunit les trois Cursus Master en Ingénierie de l'Université Paris Nanterre sous une seule bannière.
+        </p>
+        <div class="mt-6 flex flex-wrap items-center gap-3">
+          <div class="inline-flex rounded-xl bg-papier px-4 py-3">
+            <img data-logo-upn src="" alt="Université Paris Nanterre" class="logo-upn h-8 w-auto">
+          </div>
+          <!-- Badge fédération : devient un lien si CONFIG.cmiFranceUrl est renseigné -->
+          <span data-badge-cmi-france class="inline-flex items-center gap-2.5 rounded-xl bg-papier py-1.5 pl-2 pr-3.5 text-sm text-encre" title="Association membre de la fédération CMI France">
+            <img src="assets/logo-cmi-france.png" alt="" class="h-14 w-auto">
+            <span class="leading-tight"><span class="block text-[0.68rem] uppercase tracking-[0.12em] text-encre-50">Membre de la</span><span class="block font-semibold">fédération CMI France</span></span>
+          </span>
+        </div>
+      </div>
+
+      <div>
+        <h2 class="mb-5 text-sm font-semibold uppercase tracking-[0.18em] text-sapin-200">Navigation</h2>
+        <ul class="space-y-2.5">
+          <li><a href="#manifeste" class="hover:text-papier">Manifeste</a></li>
+          <li><a href="#formations" class="hover:text-papier">Nos CMI</a></li>
+          <li><a href="#evenements" class="hover:text-papier">Événements</a></li>
+          <li><a href="#articles" class="hover:text-papier">Articles</a></li>
+          <li><a href="#alumni" class="hover:text-papier">Alumni</a></li>
+          <li><a href="#documents" class="hover:text-papier">Documents officiels</a></li>
+        </ul>
+      </div>
+
+      <div>
+        <h2 class="mb-5 text-sm font-semibold uppercase tracking-[0.18em] text-sapin-200">Contact</h2>
+        <ul class="space-y-3 text-papier/80">
+          <li class="flex gap-3"><i class="fa-solid fa-location-dot mt-1 text-sapin-200" aria-hidden="true"></i><span>Université Paris Nanterre<br>200 avenue de la République<br>92000 Nanterre</span></li>
+          <li class="flex gap-3"><i class="fa-solid fa-envelope mt-1 text-sapin-200" aria-hidden="true"></i><span data-email-contact>cmi.nanterre@gmail.com</span></li>
+        </ul>
+        <h2 class="mb-4 mt-8 text-sm font-semibold uppercase tracking-[0.18em] text-sapin-200">Réseaux sociaux</h2>
+        <div class="flex gap-3">
+          <a href="https://www.instagram.com/cmi_x" target="_blank" rel="noopener noreferrer" class="btn grid h-11 w-11 place-items-center rounded-full border border-papier/30 hover:bg-papier hover:text-foret" aria-label="Instagram @cmi_x (nouvel onglet)"><i class="fa-brands fa-instagram" aria-hidden="true"></i></a>
+          <a href="https://chat.whatsapp.com/C7LbnrAMvLd523sEEeTpLK" target="_blank" rel="noopener noreferrer" class="btn grid h-11 w-11 place-items-center rounded-full border border-papier/30 hover:bg-papier hover:text-foret" aria-label="Groupe WhatsApp (nouvel onglet)"><i class="fa-brands fa-whatsapp" aria-hidden="true"></i></a>
+        </div>
+      </div>
+
+      <!-- Formulaire de contact rapide -->
+      <div>
+        <h2 class="mb-5 text-sm font-semibold uppercase tracking-[0.18em] text-sapin-200">Un mot pour nous ?</h2>
+        <form data-form="contact" class="space-y-3" novalidate>
+          <label class="sr-only" for="pied-nom">Nom</label>
+          <input id="pied-nom" name="nom" type="text" maxlength="80" autocomplete="name" placeholder="Ton nom" class="w-full rounded-xl border border-papier/20 bg-white/10 px-4 py-2.5 text-papier placeholder-papier/50 focus:border-terre focus:outline-none">
+          <label class="sr-only" for="pied-email">E-mail</label>
+          <input id="pied-email" name="email" type="email" maxlength="120" autocomplete="email" placeholder="Ton e-mail" class="w-full rounded-xl border border-papier/20 bg-white/10 px-4 py-2.5 text-papier placeholder-papier/50 focus:border-terre focus:outline-none">
+          <label class="sr-only" for="pied-message">Message</label>
+          <textarea id="pied-message" name="message" rows="3" maxlength="2000" placeholder="Ton message" class="w-full rounded-xl border border-papier/20 bg-white/10 px-4 py-2.5 text-papier placeholder-papier/50 focus:border-terre focus:outline-none"></textarea>
+          <input type="hidden" name="sujet" value="Message rapide">
+          <button type="submit" class="btn w-full rounded-full bg-papier px-5 py-2.5 font-semibold text-foret hover:bg-sapin-200">Envoyer</button>
+        </form>
+      </div>
+    </div>
+
+    <div class="border-t border-papier/10">
+      <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-5 py-6 text-sm text-papier/60 md:flex-row lg:px-8">
+        <p>© <span data-annee>2026</span> CMI Paris X · association loi 1901 · RNA W922019399</p>
+        <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
+          <button type="button" data-action="ouvrir-legal" data-legal="mentions" class="hover:text-papier">Mentions légales</button>
+          <button type="button" data-action="ouvrir-legal" data-legal="confidentialite" class="hover:text-papier">Politique de confidentialité</button>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Zone des modales et des notifications -->
+  <div id="modale-racine"></div>
+  <div id="notifications" class="pointer-events-none fixed bottom-5 right-5 z-[300] flex w-[min(92vw,380px)] flex-col gap-3" role="status" aria-live="polite"></div>
+
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/aos/2.3.4/aos.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script>
+'use strict';
+/* ======================================================================
+   1. CONFIGURATION
+   ====================================================================== */
+const CONFIG = {
+  // Adresse e-mail publique de l'association : à renseigner quand elle existe.
+  emailContact: 'cmi.nanterre@gmail.com',
+  logoUniversite: 'https://www.parisnanterre.fr/uas/Internet/LOGO/202101-UPN-RVB-header-v06.jpg',
+  instagram: 'https://www.instagram.com/cmi_x',
+  // Site officiel de la fédération CMI France : à renseigner pour rendre le badge cliquable.
+  cmiFranceUrl: 'https://www.cmifrance.fr/',
+  dureeSessionMs: 30 * 60 * 1000,      // déconnexion après 30 min d'inactivité
+  tentativesMax: 5,                    // limitation : 5 tentatives…
+  fenetreTentativesMs: 60 * 1000,      // …par minute
+  // Empreinte SHA-256 du mot de passe par défaut (communiqué au bureau séparément)
+  hashParDefaut: '__DEFAULT_HASH__'
+};
+
+const ASSO = {
+  nom: 'CMI Paris X',
+  rna: 'W922019399',
+  siege: 'Université Paris Nanterre, 200 avenue de la République, 92000 Nanterre',
+  conservationMessagesMois: 12   // durée de conservation des messages de contact
+};
+
+const CLES = {
+  events: 'events',
+  articles: 'articles',
+  subscribers: 'newsletter_subscribers',
+  credentials: 'admin_credentials',
+  session: 'admin_session',
+  messages: 'contact_messages',
+  testimonials: 'testimonials',
+  formations: 'formations',
+  attempts: 'login_attempts',
+  bureau: 'bureau',
+  version: 'cmi_data_version'
+};
+
+const TYPES_EVENEMENT = ['Conférence', 'Networking', 'Soirée', 'Forum', 'Atelier'];
+const CATEGORIES_ARTICLE = ['Vie de l\'association', 'Formations', 'Carrières', 'Réseau CMI', 'Témoignage'];
+
+/* ======================================================================
+   2. UTILITAIRES
+   ====================================================================== */
+
+/** Échappe une valeur avant de l'insérer dans le HTML (protection XSS). */
+function escapeHTML(valeur) {
+  return String(valeur ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;')
+    .replace(/`/g, '&#96;');
+}
+
+/** Supprime les caractères de contrôle et les espaces superflus. */
+function nettoyerTexte(valeur, longueurMax = 5000) {
+  return String(valeur ?? '')
+    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F]/g, '')
+    .trim()
+    .slice(0, longueurMax);
+}
+
+function validateEmail(email) {
+  return /^[^\s@<>()"',;:]+@[^\s@<>()"',;:]+\.[a-z]{2,}$/i.test(String(email || '').trim());
+}
+
+/** N'accepte que les adresses http(s), pour éviter les liens « javascript: ». */
+function validateURL(url) {
+  try {
+    const u = new URL(String(url || '').trim());
+    return (u.protocol === 'https:' || u.protocol === 'http:') && /^https?:\/\/[^\s<>"']+$/i.test(u.href);
+  } catch (e) {
+    return false;
+  }
+}
+
+function validateDate(date) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(date || ''))) return false;
+  const [a, m, j] = date.split('-').map(Number);
+  const d = new Date(a, m - 1, j);
+  return d.getFullYear() === a && d.getMonth() === m - 1 && d.getDate() === j;
+}
+
+function validateHeure(heure) {
+  return /^([01]\d|2[0-3]):[0-5]\d$/.test(String(heure || ''));
+}
+
+function aujourdhuiISO() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+}
+
+/** Date au format français, par exemple « samedi 13 mars 2027 ». */
+function formatDate(date, options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' }) {
+  if (!date) return '';
+  let d;
+  if (validateDate(date)) {
+    const [a, m, j] = date.split('-').map(Number);
+    d = new Date(a, m - 1, j);
+  } else {
+    d = new Date(date);
+  }
+  if (Number.isNaN(d.getTime())) return '';
+  return d.toLocaleDateString('fr-FR', options);
+}
+
+/** Jeton aléatoire cryptographique (session, CSRF). */
+function generateToken(octets = 32) {
+  const tableau = new Uint8Array(octets);
+  crypto.getRandomValues(tableau);
+  return Array.from(tableau, (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+function genererId() {
+  return Date.now().toString(36) + '-' + generateToken(4);
+}
+
+/** Comparaison de deux chaînes en temps constant. */
+function egaliteSure(a, b) {
+  a = String(a); b = String(b);
+  if (a.length !== b.length) return false;
+  let diff = 0;
+  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return diff === 0;
+}
+
+function initiales(nom) {
+  return nettoyerTexte(nom, 80).split(/\s+/).filter(Boolean).slice(0, 2).map((m) => m[0].toUpperCase()).join('') || '?';
+}
+
+function extrait(texte, mots = 40) {
+  const liste = String(texte || '').split(/\s+/).filter(Boolean);
+  return liste.slice(0, mots).join(' ') + (liste.length > mots ? '…' : '');
+}
+
+/** Notification temporaire (succès, erreur, info). */
+function showNotification(message, type = 'success') {
+  const zone = document.getElementById('notifications');
+  const styles = {
+    success: { icone: 'fa-circle-check', classe: 'border-sapin bg-sapin-50 text-encre' },
+    error: { icone: 'fa-circle-exclamation', classe: 'border-bordeaux bg-bordeaux-50 text-encre' },
+    info: { icone: 'fa-circle-info', classe: 'border-terre bg-terre-50 text-encre' }
+  };
+  const s = styles[type] || styles.info;
+  const el = document.createElement('div');
+  el.className = `toast pointer-events-auto flex items-start gap-3 rounded-2xl border-l-4 px-4 py-3 shadow-lg ${s.classe}`;
+  el.setAttribute('role', type === 'error' ? 'alert' : 'status');
+  el.innerHTML = `<i class="fa-solid ${s.icone} mt-1" aria-hidden="true"></i><p class="text-[0.95rem]">${escapeHTML(message)}</p>`;
+  zone.appendChild(el);
+  setTimeout(() => {
+    el.style.transition = 'opacity .3s ease-out';
+    el.style.opacity = '0';
+    setTimeout(() => el.remove(), 320);
+  }, 4200);
+}
+
+/* ======================================================================
+   3. STOCKAGE (localStorage)
+   ====================================================================== */
+function getData(cle, valeurParDefaut = null) {
+  try {
+    const brut = localStorage.getItem(cle);
+    return brut === null ? valeurParDefaut : JSON.parse(brut);
+  } catch (e) {
+    console.error('Lecture impossible :', cle, e);
+    return valeurParDefaut;
+  }
+}
+
+function setData(cle, valeur) {
+  try {
+    localStorage.setItem(cle, JSON.stringify(valeur));
+    return true;
+  } catch (e) {
+    console.error('Écriture impossible :', cle, e);
+    showNotification('Enregistrement impossible : l\'espace de stockage du navigateur est peut-être plein.', 'error');
+    return false;
+  }
+}
+
+function deleteData(cle) {
+  try { localStorage.removeItem(cle); } catch (e) { console.error(e); }
+}
+
+/* ======================================================================
+   4. DONNÉES INITIALES
+   Les contenus non encore disponibles (événements, articles, témoignages,
+   fiches TTP et D3S) restent volontairement vides.
+   ====================================================================== */
+const FORMATIONS_INITIALES = [
+  {
+    id: 'ate',
+    sigle: 'CMI ATE',
+    intitule: 'Aéronautique, Transports et Énergétique',
+    icone: 'fa-plane-up',
+    description: "Le CMI ATE forme en cinq ans des ingénieurs pour l'aéronautique, les transports et l'énergie. Les trois premières années s'appuient sur la licence Sciences pour l'Ingénieur, puis le cursus se poursuit dans le master Génie Industriel avec trois parcours : électronique embarquée et systèmes de communication (EESC), essais, diagnostics et optimisation (EDO), ou mécanique des structures composites et éco-conception (MSCAE). La formation est ouverte à l'alternance et se déroule à l'UFR SITEC, sur le pôle de Ville-d'Avray.",
+    debouches: ['Ingénieur·e essais', 'Ingénieur·e conception et développement', 'Chargé·e d\'études, chef·fe de projet'],
+    lien: 'https://ufr-sitec.parisnanterre.fr/'
+  },
+  {
+    id: 'ttp',
+    sigle: 'CMI TTP',
+    intitule: 'Transition, Territoires, Participation',
+    icone: 'fa-map-location-dot',
+    description: "Le CMI TTP forme en cinq ans des géographes et des urbanistes capables de concevoir et d'animer des projets participatifs de transition écologique à l'échelle des territoires. Il repose sur trois piliers : l'approche territoriale, l'ingénierie de projet et l'ingénierie participative. Le cursus comprend quatre projets collectifs de terrain et trois stages, en France et à l'étranger, au sein de promotions d'une vingtaine d'étudiants. La formation se déroule sur le campus de Nanterre.",
+    debouches: ['Chargé·e de mission développement local ou durable', 'Coordinateur·rice de projets de développement local', 'Chargé·e d\'études, conseil aux territoires'],
+    lien: 'https://cmi-ttp.parisnanterre.fr/'
+  },
+  {
+    id: 'd3s',
+    sigle: 'CMI D3S',
+    intitule: 'Data Science for Social Sciences',
+    icone: 'fa-chart-line',
+    description: "Le CMI D3S donne une double compétence d'économiste et de spécialiste de la donnée, de la collecte au traitement puis à la valorisation des données. Les trois premières années se déroulent dans le parcours D3S de la licence Économie et Gestion, les deux suivantes dans le parcours D3S du master Innovation, Entreprise, Société. L'alternance est possible dès la troisième année. La formation a lieu sur le campus de Nanterre.",
+    debouches: ['Data scientist, data engineer', 'Ingénieur·e économiste', 'Analyste de marchés'],
+    lien: 'https://cmid3s.parisnanterre.fr/'
+  }
+];
+
+/* Bureau élu lors de l'assemblée générale du 11 octobre 2026 (mandat d'un an).
+   Seuls le prénom, le nom, la fonction et le CMI sont publiés : jamais de
+   téléphone, d'adresse ni d'e-mail personnel. */
+const BUREAU_INITIAL = [
+  { id: 'presidence', fonction: 'Présidente', nom: 'Ndeye-Bineta M\'Bow', cmi: 'ate', role: 'Représente l\'association dans les actes de la vie civile. Référente VSS.', vss: true },
+  { id: 'tresorerie', fonction: 'Trésorière', nom: 'Alizée Spampinato', cmi: 'd3s', role: 'Tient les comptes de l\'association.', vss: false },
+  { id: 'secretariat', fonction: 'Secrétaire', nom: 'Adam Mecellem', cmi: 'ate', role: 'Tient les registres et les procès-verbaux.', vss: false },
+  { id: 'alumni', fonction: 'Responsable alumni et communication', nom: 'Safiya John', cmi: 'd3s', role: 'S\'occupe des relations avec les alumni et de la communication.', vss: false }
+];
+
+function initData() {
+  if (!getData(CLES.credentials)) {
+    setData(CLES.credentials, { username: 'admin', displayName: 'Bureau', passwordHash: CONFIG.hashParDefaut, isDefault: true, updatedAt: null });
+  }
+  if (!getData(CLES.formations)) setData(CLES.formations, FORMATIONS_INITIALES);
+  if (!Array.isArray(getData(CLES.bureau))) setData(CLES.bureau, BUREAU_INITIAL);
+
+  // Migration v2 : complète les fiches restées vides (sans écraser une fiche déjà rédigée)
+  if ((getData(CLES.version, 0) || 0) < 2) {
+    const actuelles = getData(CLES.formations, []);
+    setData(CLES.formations, FORMATIONS_INITIALES.map((init) => {
+      const existante = actuelles.find((f) => f.id === init.id);
+      return existante && existante.description ? existante : init;
+    }));
+  }
+  [CLES.events, CLES.articles, CLES.subscribers, CLES.messages, CLES.testimonials].forEach((cle) => {
+    if (!Array.isArray(getData(cle))) setData(cle, []);
+  });
+  if ((getData(CLES.version, 0) || 0) < 3) {
+    const anciensRoles = ['Représente l\'association auprès de l\'université et de CMI France. Référente VSS.', 'Tient les comptes et suit les demandes de subvention.', 'Tient les registres, les procès-verbaux et la vie administrative.', 'Anime le réseau des anciens et les réseaux sociaux.'];
+    setData(CLES.bureau, getBureau().map((m) => {
+      const init = BUREAU_INITIAL.find((x) => x.id === m.id);
+      return init && anciensRoles.includes(m.role) ? { ...m, role: init.role } : m;
+    }));
+  }
+  setData(CLES.version, 3);
+  purgerMessagesAnciens();
+}
+
+/** RGPD : supprime les messages de contact plus anciens que la durée de conservation annoncée. */
+function purgerMessagesAnciens() {
+  const limite = new Date();
+  limite.setMonth(limite.getMonth() - ASSO.conservationMessagesMois);
+  const messages = getData(CLES.messages, []) || [];
+  const gardes = messages.filter((m) => new Date(m.date) >= limite);
+  if (gardes.length !== messages.length) setData(CLES.messages, gardes);
+}
+
+/* ======================================================================
+   5. VALIDATION « SERVEUR »
+   Sans back-end, cette couche joue le rôle du serveur : chaque donnée est
+   validée et nettoyée une seconde fois juste avant d'être enregistrée,
+   même si le formulaire l'a déjà vérifiée.
+   ====================================================================== */
+const Validation = {
+  evenement(d, { exigerFutur = true } = {}) {
+    const propre = {
+      title: nettoyerTexte(d.title, 120),
+      date: nettoyerTexte(d.date, 10),
+      time: nettoyerTexte(d.time, 5),
+      location: nettoyerTexte(d.location, 160),
+      type: nettoyerTexte(d.type, 30),
+      description: nettoyerTexte(d.description, 3000),
+      imageUrl: nettoyerTexte(d.imageUrl, 500),
+      registrationUrl: nettoyerTexte(d.registrationUrl, 500)
+    };
+    const erreurs = {};
+    if (propre.title.length < 3) erreurs.title = 'Le titre doit contenir au moins 3 caractères.';
+    if (!validateDate(propre.date)) erreurs.date = 'Indique une date valide.';
+    else if (exigerFutur && propre.date < aujourdhuiISO()) erreurs.date = 'La date doit être aujourd\'hui ou plus tard.';
+    if (!validateHeure(propre.time)) erreurs.time = 'Indique une heure au format HH:MM.';
+    if (propre.location.length < 2) erreurs.location = 'Le lieu est obligatoire.';
+    if (!TYPES_EVENEMENT.includes(propre.type)) erreurs.type = 'Choisis un type dans la liste.';
+    if (propre.description.length < 20) erreurs.description = 'La description doit contenir au moins 20 caractères.';
+    if (propre.imageUrl && !validateURL(propre.imageUrl)) erreurs.imageUrl = 'L\'adresse de l\'image doit commencer par https://';
+    if (propre.registrationUrl && !validateURL(propre.registrationUrl)) erreurs.registrationUrl = 'Le lien d\'inscription doit commencer par https://';
+    return { ok: Object.keys(erreurs).length === 0, erreurs, propre };
+  },
+
+  article(d) {
+    const propre = {
+      title: nettoyerTexte(d.title, 160),
+      author: nettoyerTexte(d.author, 80),
+      category: nettoyerTexte(d.category, 40),
+      content: nettoyerTexte(d.content, 20000),
+      imageUrl: nettoyerTexte(d.imageUrl, 500)
+    };
+    const erreurs = {};
+    if (propre.title.length < 5) erreurs.title = 'Le titre doit contenir au moins 5 caractères.';
+    if (propre.author.length < 2) erreurs.author = 'L\'auteur est obligatoire.';
+    if (!CATEGORIES_ARTICLE.includes(propre.category)) erreurs.category = 'Choisis une catégorie.';
+    if (propre.content.length < 100) erreurs.content = 'Le contenu doit contenir au moins 100 caractères.';
+    if (propre.imageUrl && !validateURL(propre.imageUrl)) erreurs.imageUrl = 'L\'adresse de l\'image doit commencer par https://';
+    return { ok: Object.keys(erreurs).length === 0, erreurs, propre };
+  },
+
+  temoignage(d) {
+    const propre = {
+      name: nettoyerTexte(d.name, 80),
+      promo: nettoyerTexte(d.promo, 20),
+      cmi: nettoyerTexte(d.cmi, 20),
+      company: nettoyerTexte(d.company, 100),
+      role: nettoyerTexte(d.role, 100),
+      quote: nettoyerTexte(d.quote, 500),
+      consent: d.consent === true || d.consent === 'on'
+    };
+    const erreurs = {};
+    if (propre.name.length < 2) erreurs.name = 'Le nom est obligatoire.';
+    if (!/^\d{4}$/.test(propre.promo)) erreurs.promo = 'Indique l\'année de promotion (ex. 2024).';
+    if (propre.role.length < 2) erreurs.role = 'Le poste est obligatoire.';
+    if (propre.quote.length < 30) erreurs.quote = 'La citation doit contenir au moins 30 caractères.';
+    if (!propre.consent) erreurs.consent = 'L\'accord écrit de la personne est nécessaire.';
+    return { ok: Object.keys(erreurs).length === 0, erreurs, propre };
+  },
+
+  formation(d) {
+    const propre = {
+      intitule: nettoyerTexte(d.intitule, 120),
+      description: nettoyerTexte(d.description, 1500),
+      debouches: nettoyerTexte(d.debouches, 600).split('\n').map((l) => nettoyerTexte(l, 100)).filter(Boolean).slice(0, 6),
+      lien: nettoyerTexte(d.lien, 500)
+    };
+    const erreurs = {};
+    if (propre.lien && !validateURL(propre.lien)) erreurs.lien = 'Le lien doit commencer par https://';
+    return { ok: Object.keys(erreurs).length === 0, erreurs, propre };
+  },
+
+  membre(d) {
+    const propre = {
+      nom: nettoyerTexte(d.nom, 80),
+      fonction: nettoyerTexte(d.fonction, 80),
+      cmi: nettoyerTexte(d.cmi, 10),
+      role: nettoyerTexte(d.role, 200),
+      vss: d.vss === true || d.vss === 'on'
+    };
+    const erreurs = {};
+    if (propre.nom.length < 2) erreurs.nom = 'Le nom est obligatoire.';
+    if (propre.fonction.length < 2) erreurs.fonction = 'La fonction est obligatoire.';
+    return { ok: Object.keys(erreurs).length === 0, erreurs, propre };
+  },
+
+  contact(d) {
+    const propre = {
+      nom: nettoyerTexte(d.nom, 80),
+      email: nettoyerTexte(d.email, 120).toLowerCase(),
+      sujet: nettoyerTexte(d.sujet, 80) || 'Message',
+      message: nettoyerTexte(d.message, 2000)
+    };
+    const erreurs = {};
+    if (propre.nom.length < 2) erreurs.nom = 'Indique ton nom.';
+    if (!validateEmail(propre.email)) erreurs.email = 'Indique une adresse e-mail valide.';
+    if (propre.message.length < 10) erreurs.message = 'Ton message doit contenir au moins 10 caractères.';
+    return { ok: Object.keys(erreurs).length === 0, erreurs, propre };
+  }
+};
+
+/* ======================================================================
+   6. AUTHENTIFICATION ET SESSIONS
+   ====================================================================== */
+async function hashPassword(motDePasse) {
+  if (!window.crypto || !crypto.subtle) {
+    throw new Error('Le chiffrement n\'est pas disponible : ouvre le site via le lanceur (http://localhost).');
+  }
+  const donnees = new TextEncoder().encode(String(motDePasse));
+  const empreinte = await crypto.subtle.digest('SHA-256', donnees);
+  return Array.from(new Uint8Array(empreinte), (b) => b.toString(16).padStart(2, '0')).join('');
+}
+
+/** Limitation des tentatives : renvoie le nombre de secondes de blocage restantes (0 = autorisé). */
+function blocageRestant() {
+  const maintenant = Date.now();
+  const tentatives = (getData(CLES.attempts, []) || []).filter((t) => maintenant - t < CONFIG.fenetreTentativesMs);
+  setData(CLES.attempts, tentatives);
+  if (tentatives.length < CONFIG.tentativesMax) return 0;
+  return Math.ceil((CONFIG.fenetreTentativesMs - (maintenant - tentatives[0])) / 1000);
+}
+
+function enregistrerEchec() {
+  const tentatives = getData(CLES.attempts, []) || [];
+  tentatives.push(Date.now());
+  setData(CLES.attempts, tentatives);
+}
+
+async function login(identifiant, motDePasse) {
+  const attente = blocageRestant();
+  if (attente > 0) return { ok: false, bloque: true, message: `Trop de tentatives. Réessaie dans ${attente} s.` };
+
+  identifiant = nettoyerTexte(identifiant, 60);
+  if (!identifiant || !motDePasse) return { ok: false, message: 'Renseigne l\'identifiant et le mot de passe.' };
+
+  const identifiants = getData(CLES.credentials);
+  const empreinte = await hashPassword(motDePasse);
+  const valide = identifiants && egaliteSure(identifiant, identifiants.username) && egaliteSure(empreinte, identifiants.passwordHash);
+
+  if (!valide) {
+    enregistrerEchec();
+    const restant = blocageRestant();
+    if (restant > 0) return { ok: false, bloque: true, message: `Compte bloqué pendant ${restant} s après ${CONFIG.tentativesMax} échecs.` };
+    const essais = CONFIG.tentativesMax - (getData(CLES.attempts, []) || []).length;
+    return { ok: false, message: `Identifiant ou mot de passe incorrect. Encore ${essais} essai${essais > 1 ? 's' : ''} avant blocage.` };
+  }
+
+  setData(CLES.attempts, []);
+  const session = {
+    token: generateToken(),
+    csrf: generateToken(16),
+    user: identifiants.displayName || identifiants.username,
+    createdAt: Date.now(),
+    lastActivity: Date.now()
+  };
+  setData(CLES.session, session);
+  // Le jeton est aussi gardé dans l'onglet : fermer l'onglet ferme la session.
+  sessionStorage.setItem('admin_token', session.token);
+  return { ok: true, session };
+}
+
+function logout(raison) {
+  deleteData(CLES.session);
+  sessionStorage.removeItem('admin_token');
+  if (raison) showNotification(raison, 'info');
+  if (location.hash.startsWith('#admin')) location.hash = '#accueil';
+}
+
+/** Renvoie la session valide, ou null (et la supprime si elle a expiré). */
+function checkSession() {
+  const session = getData(CLES.session);
+  const jetonOnglet = sessionStorage.getItem('admin_token');
+  if (!session || !session.token || !jetonOnglet || !egaliteSure(session.token, jetonOnglet)) return null;
+  if (Date.now() - session.lastActivity > CONFIG.dureeSessionMs) {
+    deleteData(CLES.session);
+    sessionStorage.removeItem('admin_token');
+    return null;
+  }
+  return session;
+}
+
+let derniereActivite = 0;
+function signalerActivite() {
+  const maintenant = Date.now();
+  if (maintenant - derniereActivite < 15000) return; // au plus une écriture toutes les 15 s
+  derniereActivite = maintenant;
+  const session = checkSession();
+  if (session) {
+    session.lastActivity = maintenant;
+    setData(CLES.session, session);
+  }
+}
+
+function verifierCsrf(formulaire) {
+  const session = checkSession();
+  const jeton = formulaire.querySelector('input[name="csrf"]')?.value || '';
+  return !!session && egaliteSure(jeton, session.csrf);
+}
+
+function champCsrf() {
+  const session = checkSession();
+  return `<input type="hidden" name="csrf" value="${escapeHTML(session ? session.csrf : '')}">`;
+}
+
+function validerMotDePasse(mdp) {
+  return mdp.length >= 8 && /[A-Z]/.test(mdp) && /\d/.test(mdp);
+}
+
+async function updatePassword(ancien, nouveau, confirmation) {
+  const identifiants = getData(CLES.credentials);
+  const empreinteAncien = await hashPassword(ancien);
+  if (!egaliteSure(empreinteAncien, identifiants.passwordHash)) return { ok: false, champ: 'ancien', message: 'L\'ancien mot de passe est incorrect.' };
+  if (!validerMotDePasse(nouveau)) return { ok: false, champ: 'nouveau', message: 'Au moins 8 caractères, dont une majuscule et un chiffre.' };
+  if (nouveau !== confirmation) return { ok: false, champ: 'confirmation', message: 'Les deux mots de passe ne correspondent pas.' };
+  if (nouveau === ancien) return { ok: false, champ: 'nouveau', message: 'Choisis un mot de passe différent de l\'ancien.' };
+  identifiants.passwordHash = await hashPassword(nouveau);
+  identifiants.isDefault = false;
+  identifiants.updatedAt = new Date().toISOString();
+  setData(CLES.credentials, identifiants);
+  return { ok: true };
+}
+
+/* ======================================================================
+   7. CRUD : ÉVÉNEMENTS, ARTICLES, TÉMOIGNAGES, FORMATIONS
+   ====================================================================== */
+function getEvents() {
+  return (getData(CLES.events, []) || []).slice().sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time));
+}
+function getUpcomingEvents() {
+  const auj = aujourdhuiISO();
+  return getEvents().filter((e) => e.date >= auj);
+}
+function addEvent(donnees) {
+  const v = Validation.evenement(donnees);
+  if (!v.ok) return v;
+  const liste = getData(CLES.events, []);
+  liste.push({ id: genererId(), ...v.propre, createdAt: new Date().toISOString() });
+  return { ...v, ok: setData(CLES.events, liste) };
+}
+function updateEvent(id, donnees) {
+  const liste = getData(CLES.events, []);
+  const index = liste.findIndex((e) => e.id === id);
+  if (index === -1) return { ok: false, erreurs: { general: 'Événement introuvable.' } };
+  // La date doit être future seulement si elle a été modifiée.
+  const v = Validation.evenement(donnees, { exigerFutur: donnees.date !== liste[index].date });
+  if (!v.ok) return v;
+  liste[index] = { ...liste[index], ...v.propre, updatedAt: new Date().toISOString() };
+  return { ...v, ok: setData(CLES.events, liste) };
+}
+function deleteEvent(id) {
+  return setData(CLES.events, getData(CLES.events, []).filter((e) => e.id !== id));
+}
+
+function getArticles() {
+  return (getData(CLES.articles, []) || []).slice().sort((a, b) => b.createdAt.localeCompare(a.createdAt));
+}
+function getRecentArticles(limite = 3) {
+  return getArticles().slice(0, limite);
+}
+function addArticle(donnees) {
+  const v = Validation.article(donnees);
+  if (!v.ok) return v;
+  const liste = getData(CLES.articles, []);
+  liste.push({ id: genererId(), ...v.propre, createdAt: new Date().toISOString() });
+  return { ...v, ok: setData(CLES.articles, liste) };
+}
+function updateArticle(id, donnees) {
+  const liste = getData(CLES.articles, []);
+  const index = liste.findIndex((a) => a.id === id);
+  if (index === -1) return { ok: false, erreurs: { general: 'Article introuvable.' } };
+  const v = Validation.article(donnees);
+  if (!v.ok) return v;
+  liste[index] = { ...liste[index], ...v.propre, updatedAt: new Date().toISOString() };
+  return { ...v, ok: setData(CLES.articles, liste) };
+}
+function deleteArticle(id) {
+  return setData(CLES.articles, getData(CLES.articles, []).filter((a) => a.id !== id));
+}
+
+function getTestimonials() { return getData(CLES.testimonials, []) || []; }
+function addTestimonial(donnees) {
+  const v = Validation.temoignage(donnees);
+  if (!v.ok) return v;
+  const liste = getTestimonials();
+  liste.push({ id: genererId(), ...v.propre, createdAt: new Date().toISOString() });
+  return { ...v, ok: setData(CLES.testimonials, liste) };
+}
+function updateTestimonial(id, donnees) {
+  const liste = getTestimonials();
+  const index = liste.findIndex((t) => t.id === id);
+  if (index === -1) return { ok: false, erreurs: { general: 'Témoignage introuvable.' } };
+  const v = Validation.temoignage(donnees);
+  if (!v.ok) return v;
+  liste[index] = { ...liste[index], ...v.propre };
+  return { ...v, ok: setData(CLES.testimonials, liste) };
+}
+function deleteTestimonial(id) {
+  return setData(CLES.testimonials, getTestimonials().filter((t) => t.id !== id));
+}
+
+function getBureau() { return getData(CLES.bureau, BUREAU_INITIAL) || BUREAU_INITIAL; }
+function updateMembre(id, donnees) {
+  const liste = getBureau();
+  const index = liste.findIndex((m) => m.id === id);
+  if (index === -1) return { ok: false, erreurs: { general: 'Membre introuvable.' } };
+  const v = Validation.membre(donnees);
+  if (!v.ok) return v;
+  // Une seule personne référente VSS à la fois
+  if (v.propre.vss) liste.forEach((m) => { m.vss = false; });
+  liste[index] = { ...liste[index], ...v.propre };
+  return { ...v, ok: setData(CLES.bureau, liste) };
+}
+
+/** RGPD : retrouve toutes les données liées à une adresse e-mail. */
+function donneesPersonne(email) {
+  email = nettoyerTexte(email, 120).toLowerCase();
+  return {
+    email,
+    newsletter: getSubscribers().filter((a) => a.email === email),
+    messages: getMessages().filter((m) => m.email === email)
+  };
+}
+function effacerPersonne(email) {
+  email = nettoyerTexte(email, 120).toLowerCase();
+  setData(CLES.subscribers, getSubscribers().filter((a) => a.email !== email));
+  setData(CLES.messages, (getData(CLES.messages, []) || []).filter((m) => m.email !== email));
+}
+
+function getFormations() { return getData(CLES.formations, FORMATIONS_INITIALES) || FORMATIONS_INITIALES; }
+function updateFormation(id, donnees) {
+  const liste = getFormations();
+  const index = liste.findIndex((f) => f.id === id);
+  if (index === -1) return { ok: false, erreurs: { general: 'Formation introuvable.' } };
+  const v = Validation.formation(donnees);
+  if (!v.ok) return v;
+  liste[index] = { ...liste[index], ...v.propre };
+  return { ...v, ok: setData(CLES.formations, liste) };
+}
+
+/* ======================================================================
+   8. NEWSLETTER ET MESSAGES
+   ====================================================================== */
+function subscribeNewsletter(email, consentement) {
+  email = nettoyerTexte(email, 120).toLowerCase();
+  if (!validateEmail(email)) return { ok: false, message: 'Cette adresse e-mail ne semble pas valide.' };
+  if (!consentement) return { ok: false, message: 'Coche la case de consentement pour t\'abonner.' };
+  const abonnes = getSubscribers();
+  if (abonnes.some((a) => a.email === email)) return { ok: false, message: 'Cette adresse est déjà inscrite. Merci !' };
+  abonnes.push({ email, date: new Date().toISOString() });
+  return { ok: setData(CLES.subscribers, abonnes), message: 'C\'est noté ! Tu recevras nos prochaines nouvelles.' };
+}
+function getSubscribers() { return getData(CLES.subscribers, []) || []; }
+function deleteSubscriber(email) {
+  return setData(CLES.subscribers, getSubscribers().filter((a) => a.email !== email));
+}
+
+/** Exporte les abonnés en CSV (avec protection contre l'injection de formules tableur). */
+function exportToCSV() {
+  const proteger = (v) => {
+    let s = String(v ?? '');
+    if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
+    return '"' + s.replace(/"/g, '""') + '"';
+  };
+  const lignes = [['email', 'date_inscription'].join(';')];
+  getSubscribers().forEach((a) => lignes.push([proteger(a.email), proteger(formatDate(a.date, { day: '2-digit', month: '2-digit', year: 'numeric' }))].join(';')));
+  const blob = new Blob(['\uFEFF' + lignes.join('\r\n')], { type: 'text/csv;charset=utf-8' });
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(blob);
+  lien.download = `abonnes-newsletter-${aujourdhuiISO()}.csv`;
+  document.body.appendChild(lien);
+  lien.click();
+  setTimeout(() => { URL.revokeObjectURL(lien.href); lien.remove(); }, 500);
+}
+
+function addContactMessage(donnees) {
+  const v = Validation.contact(donnees);
+  if (!v.ok) return v;
+  const liste = getData(CLES.messages, []);
+  liste.push({ id: genererId(), ...v.propre, date: new Date().toISOString(), lu: false });
+  return { ...v, ok: setData(CLES.messages, liste) };
+}
+function getMessages() {
+  return (getData(CLES.messages, []) || []).slice().sort((a, b) => b.date.localeCompare(a.date));
+}
+
+/* ======================================================================
+   9. STATISTIQUES
+   ====================================================================== */
+function getStats() {
+  const abonnes = getSubscribers();
+  const evenements = getEvents();
+  const maintenant = new Date();
+  const mois = [];
+  for (let i = 5; i >= 0; i--) {
+    const d = new Date(maintenant.getFullYear(), maintenant.getMonth() - i, 1);
+    mois.push({ cle: `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}`, libelle: d.toLocaleDateString('fr-FR', { month: 'short', year: '2-digit' }), total: 0 });
+  }
+  abonnes.forEach((a) => {
+    const m = mois.find((x) => a.date.startsWith(x.cle));
+    if (m) m.total++;
+  });
+  const parType = TYPES_EVENEMENT.map((t) => ({ type: t, total: evenements.filter((e) => e.type === t).length }));
+  const cleMois = mois[mois.length - 1].cle;
+  return {
+    totalEvents: evenements.length,
+    upcomingEvents: getUpcomingEvents().length,
+    totalArticles: getArticles().length,
+    totalSubscribers: abonnes.length,
+    subscribersThisMonth: abonnes.filter((a) => a.date.startsWith(cleMois)).length,
+    totalMessages: getMessages().length,
+    unreadMessages: getMessages().filter((m) => !m.lu).length,
+    mois, parType
+  };
+}
+
+let graphiques = [];
+function renderCharts() {
+  graphiques.forEach((g) => g.destroy());
+  graphiques = [];
+  if (typeof Chart === 'undefined') {
+    document.querySelectorAll('[data-graphique]').forEach((el) => {
+      el.parentElement.innerHTML = '<p class="text-encre-50">Les graphiques n\'ont pas pu se charger (connexion internet nécessaire).</p>';
+    });
+    return;
+  }
+  const stats = getStats();
+  Chart.defaults.font.family = '"Atkinson Hyperlegible", system-ui, sans-serif';
+  Chart.defaults.color = '#574C47';
+  const barres = document.getElementById('graphique-newsletter');
+  if (barres) {
+    graphiques.push(new Chart(barres, {
+      type: 'bar',
+      data: { labels: stats.mois.map((m) => m.libelle), datasets: [{ label: 'Nouvelles inscriptions', data: stats.mois.map((m) => m.total), backgroundColor: '#6E3B5E', borderRadius: 8, maxBarThickness: 46 }] },
+      options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 }, grid: { color: '#F0E6DA' } }, x: { grid: { display: false } } } }
+    }));
+  }
+  const camembert = document.getElementById('graphique-types');
+  if (camembert) {
+    const donnees = stats.parType.filter((t) => t.total > 0);
+    if (!donnees.length) {
+      camembert.parentElement.innerHTML = '<p class="py-16 text-center text-encre-50">Aucun événement pour le moment.</p>';
+    } else {
+      graphiques.push(new Chart(camembert, {
+        type: 'pie',
+        data: { labels: donnees.map((t) => t.type), datasets: [{ data: donnees.map((t) => t.total), backgroundColor: ['#8E1B2C', '#6E3B5E', '#2F5D4E', '#231D1B', '#D4BFA8'], borderColor: '#fff', borderWidth: 2 }] },
+        options: { responsive: true, maintainAspectRatio: false, plugins: { legend: { position: 'bottom' } } }
+      }));
+    }
+  }
+}
+
+/* ======================================================================
+   10. COMPOSANTS D'INTERFACE (gabarits HTML)
+   Toute donnée dynamique passe par escapeHTML().
+   ====================================================================== */
+const SOULIGNE_SVG = '<svg viewBox="0 0 200 20" preserveAspectRatio="none" aria-hidden="true"><path d="M3 14 C 40 4, 90 4, 120 10 S 175 16, 197 7" fill="none" stroke="#6E3B5E" stroke-width="5" stroke-linecap="round"/></svg>';
+
+function enteteSection(surtitre, titre, intro = '', centre = false) {
+  return `
+    <div class="${centre ? 'mx-auto text-center' : ''} mb-12 max-w-2xl" data-aos="fade-up">
+      <p class="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-bordeaux">${surtitre}</p>
+      <h2 class="font-titre text-4xl font-semibold leading-tight md:text-5xl">${titre}</h2>
+      ${intro ? `<p class="mt-4 text-lg leading-relaxed text-encre-70">${intro}</p>` : ''}
+    </div>`;
+}
+
+function enTetePage(surtitre, titre, intro) {
+  return `
+    <section class="fond-motif border-b border-sable-200">
+      <div class="mx-auto max-w-7xl px-5 py-16 md:py-20 lg:px-8">
+        <p class="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-bordeaux">${surtitre}</p>
+        <h1 class="max-w-3xl font-titre text-5xl font-semibold leading-[1.05] md:text-6xl">${titre}</h1>
+        ${intro ? `<p class="mt-5 max-w-2xl text-lg leading-relaxed text-encre-70">${intro}</p>` : ''}
+      </div>
+    </section>`;
+}
+
+function carteFormation(f, detaillee = false) {
+  const vide = !f.description;
+  return `
+    <article class="carte carte-cmi flex h-full flex-col rounded-3xl border-2 border-sable-200 bg-white p-7" data-aos="fade-up">
+      <div class="mb-5 flex items-center justify-between">
+        <span class="grid h-14 w-14 place-items-center rounded-2xl bg-sable text-xl text-bordeaux"><i class="fa-solid ${escapeHTML(f.icone)}" aria-hidden="true"></i></span>
+        <span class="rounded-full bg-papier px-3 py-1 text-sm font-semibold text-encre-70">Bac +5</span>
+      </div>
+      <h3 class="font-titre text-3xl font-semibold">${escapeHTML(f.sigle)}</h3>
+      <p class="mt-1 font-semibold text-bordeaux">${f.intitule ? escapeHTML(f.intitule) : '<span class="font-normal italic text-encre-50">Intitulé complet à venir</span>'}</p>
+      ${vide
+        ? `<div class="emplacement-vide mt-5 flex flex-1 items-center rounded-2xl p-5 text-encre-70"><p>La présentation de ce cursus arrive bientôt. En attendant, n'hésite pas à <a href="#contact" class="font-semibold text-bordeaux underline decoration-terre underline-offset-4">nous écrire</a>.</p></div>`
+        : `<p class="mt-4 flex-1 leading-relaxed text-encre-70">${escapeHTML(detaillee ? f.description : extrait(f.description, 32))}</p>`}
+      ${detaillee && f.debouches && f.debouches.length ? `
+        <div class="mt-6 border-t border-sable-200 pt-5">
+          <p class="mb-3 text-sm font-semibold uppercase tracking-[0.14em] text-encre-50">Débouchés</p>
+          <ul class="space-y-2">${f.debouches.map((d) => `<li class="flex gap-2"><i class="fa-solid fa-arrow-right mt-1.5 text-xs text-terre" aria-hidden="true"></i>${escapeHTML(d)}</li>`).join('')}</ul>
+        </div>` : ''}
+      ${detaillee && f.lien ? `<a href="${escapeHTML(f.lien)}" target="_blank" rel="noopener noreferrer" class="mt-6 inline-flex items-center gap-2 font-semibold text-bordeaux hover:underline">Fiche officielle de la formation <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></a>` : ''}
+      ${!detaillee ? '<a href="#formations" class="mt-6 inline-flex items-center gap-2 font-semibold text-bordeaux">En savoir plus <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a>' : ''}
+    </article>`;
+}
+
+function carteEvenement(e) {
+  const [annee, mois, jour] = e.date.split('-');
+  const nomMois = formatDate(e.date, { month: 'short' }).replace('.', '');
+  const lienInscription = e.registrationUrl
+    ? `<a href="${escapeHTML(e.registrationUrl)}" target="_blank" rel="noopener noreferrer" class="btn inline-flex items-center gap-2 rounded-full bg-bordeaux px-5 py-2.5 font-semibold text-papier hover:bg-bordeaux-600">S'inscrire <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></a>`
+    : `<a href="#contact" data-sujet="Inscription : ${escapeHTML(e.title)}" class="btn inline-flex items-center gap-2 rounded-full bg-bordeaux px-5 py-2.5 font-semibold text-papier hover:bg-bordeaux-600">S'inscrire <i class="fa-solid fa-arrow-right text-xs" aria-hidden="true"></i></a>`;
+  return `
+    <article class="billet carte flex flex-col overflow-hidden rounded-3xl bg-white shadow-sm sm:flex-row" data-aos="fade-up" data-type="${escapeHTML(e.type)}">
+      <div class="flex shrink-0 flex-row items-center justify-center gap-3 bg-sable px-6 py-5 text-center sm:w-36 sm:flex-col sm:gap-0">
+        <span class="font-titre text-5xl font-bold leading-none text-bordeaux">${escapeHTML(Number(jour))}</span>
+        <span class="text-sm font-semibold uppercase tracking-[0.16em] text-encre-70">${escapeHTML(nomMois)} ${escapeHTML(annee)}</span>
+        <span class="text-sm text-encre-50 sm:mt-2">${escapeHTML(e.time.replace(':', ' h '))}</span>
+      </div>
+      <div class="billet-separateur flex flex-1 flex-col p-6 sm:p-7">
+        <div class="mb-2 flex flex-wrap items-center gap-2">
+          <span class="rounded-full bg-terre-50 px-3 py-1 text-xs font-semibold text-terre">${escapeHTML(e.type)}</span>
+          <span class="text-sm text-encre-50"><i class="fa-solid fa-location-dot mr-1 text-bordeaux" aria-hidden="true"></i>${escapeHTML(e.location)}</span>
+        </div>
+        <h3 class="font-titre text-2xl font-semibold md:text-3xl">${escapeHTML(e.title)}</h3>
+        <p class="mt-3 flex-1 whitespace-pre-line leading-relaxed text-encre-70">${escapeHTML(e.description)}</p>
+        <div class="mt-5 flex flex-wrap items-center justify-between gap-3">
+          <p class="text-sm capitalize text-encre-50">${escapeHTML(formatDate(e.date))}</p>
+          ${lienInscription}
+        </div>
+      </div>
+    </article>`;
+}
+
+function etatVideEvenements() {
+  return `
+    <div class="emplacement-vide flex flex-col items-center rounded-3xl px-6 py-14 text-center" data-aos="fade-up">
+      <i class="fa-regular fa-calendar text-3xl text-terre" aria-hidden="true"></i>
+      <p class="mt-4 font-titre text-3xl font-semibold">Prochain événement bientôt annoncé</p>
+      <p class="mt-2 max-w-md text-encre-70">Pour ne rien manquer, suis-nous sur Instagram ou inscris-toi à la lettre d'information.</p>
+      <a href="${escapeHTML(CONFIG.instagram)}" target="_blank" rel="noopener noreferrer" class="mt-5 inline-flex items-center gap-2 font-main text-2xl text-bordeaux">@cmi_x sur Instagram <i class="fa-brands fa-instagram text-lg" aria-hidden="true"></i></a>
+    </div>`;
+}
+
+function visuelArticle(a, hauteur = 'h-48') {
+  if (a.imageUrl) {
+    return `<img src="${escapeHTML(a.imageUrl)}" alt="" loading="lazy" referrerpolicy="no-referrer" class="${hauteur} w-full object-cover">`;
+  }
+  return `<div class="${hauteur} fond-motif flex w-full items-end bg-sable p-5"><span class="font-main text-3xl text-bordeaux">${escapeHTML(a.category)}</span></div>`;
+}
+
+function carteArticle(a) {
+  return `
+    <article class="carte flex flex-col overflow-hidden rounded-3xl border border-sable-200 bg-white" data-aos="fade-up">
+      ${visuelArticle(a)}
+      <div class="flex flex-1 flex-col p-6">
+        <p class="text-sm text-encre-50"><span class="font-semibold text-terre">${escapeHTML(a.category)}</span> · ${escapeHTML(formatDate(a.createdAt, { day: 'numeric', month: 'long', year: 'numeric' }))}</p>
+        <h3 class="mt-2 font-titre text-2xl font-semibold leading-snug">${escapeHTML(a.title)}</h3>
+        <p class="mt-3 flex-1 leading-relaxed text-encre-70">${escapeHTML(extrait(a.content, 60))}</p>
+        <div class="mt-5 flex items-center justify-between">
+          <p class="text-sm text-encre-50">Par ${escapeHTML(a.author)}</p>
+          <button type="button" data-action="lire-article" data-id="${escapeHTML(a.id)}" class="inline-flex items-center gap-2 font-semibold text-bordeaux hover:underline">Lire la suite <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></button>
+        </div>
+      </div>
+    </article>`;
+}
+
+function etatVideArticles() {
+  return `
+    <div class="emplacement-vide flex flex-col items-center rounded-3xl px-6 py-14 text-center" data-aos="fade-up">
+      <i class="fa-regular fa-newspaper text-3xl text-terre" aria-hidden="true"></i>
+      <p class="mt-4 font-titre text-3xl font-semibold">Les premiers articles arrivent bientôt</p>
+      <p class="mt-2 max-w-md text-encre-70">Tu as une idée de sujet, un projet à raconter ? Écris-nous, on cherche des plumes.</p>
+      <a href="#contact" class="mt-5 font-semibold text-bordeaux underline decoration-terre underline-offset-4">Proposer un sujet</a>
+    </div>`;
+}
+
+function carteTemoignage(t) {
+  const cmi = getFormations().find((f) => f.id === t.cmi);
+  return `
+    <figure class="carte flex h-full flex-col rounded-3xl border border-sable-200 bg-white p-7" data-aos="fade-up">
+      <i class="fa-solid fa-quote-left text-2xl text-terre" aria-hidden="true"></i>
+      <blockquote class="mt-4 flex-1 font-titre text-xl italic leading-relaxed">${escapeHTML(t.quote)}</blockquote>
+      <figcaption class="mt-6 flex items-center gap-4 border-t border-sable-200 pt-5">
+        <span class="grid h-14 w-14 shrink-0 place-items-center rounded-full bg-bordeaux font-semibold text-papier" aria-hidden="true">${escapeHTML(initiales(t.name))}</span>
+        <span>
+          <span class="block font-semibold">${escapeHTML(t.name)}</span>
+          <span class="block text-sm text-encre-70">${escapeHTML(t.role)}${t.company ? ' · ' + escapeHTML(t.company) : ''}</span>
+          <span class="block text-sm text-encre-50">${cmi ? escapeHTML(cmi.sigle) + ' · ' : ''}Promo ${escapeHTML(t.promo)}</span>
+        </span>
+      </figcaption>
+    </figure>`;
+}
+
+function emplacementTemoignage() {
+  return `
+    <div class="emplacement-vide flex h-full min-h-[260px] flex-col items-center justify-center rounded-3xl p-7 text-center" data-aos="fade-up">
+      <span class="grid h-14 w-14 place-items-center rounded-full bg-white text-terre" aria-hidden="true"><i class="fa-solid fa-user-graduate text-xl"></i></span>
+      <p class="mt-4 font-titre text-2xl font-semibold">Ton témoignage ici</p>
+      <p class="mt-2 text-encre-70">Ancien·ne d'un CMI de Nanterre ? Raconte-nous ton parcours.</p>
+    </div>`;
+}
+
+function blocAdhesion() {
+  return `
+    <section class="mx-auto max-w-7xl px-5 pt-24 lg:px-8" aria-labelledby="titre-adhesion">
+      <div class="grid items-center gap-10 rounded-[2rem] bg-sapin px-6 py-12 text-papier md:px-12 lg:grid-cols-5" data-aos="fade-up">
+        <div class="lg:col-span-2">
+          <p class="font-main text-3xl text-terre-300">Adhérer, c'est gratuit.</p>
+          <h2 id="titre-adhesion" class="mt-1 font-titre text-4xl font-semibold leading-tight">Rejoindre l'association</h2>
+          <p class="mt-4 leading-relaxed text-papier/85">Nos statuts ne prévoient aucune cotisation : il suffit de les accepter et de nous écrire. Les personnes qui soutiennent le projet peuvent aussi devenir membres d'honneur ou bienfaiteurs.</p>
+          <a href="#contact" data-sujet="Rejoindre l'association" class="btn mt-6 inline-flex items-center gap-2 rounded-full bg-papier px-6 py-3 font-semibold text-sapin hover:bg-terre-50">Je veux adhérer <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a>
+        </div>
+        <ul class="grid gap-4 sm:grid-cols-3 lg:col-span-3">
+          <li class="rounded-2xl bg-white/10 p-5"><i class="fa-solid fa-user-gear text-terre-300" aria-hidden="true"></i><p class="mt-3 font-semibold">Membre actif</p><p class="mt-1 text-sm text-papier/80">Étudiant·e inscrit·e dans l'un des trois CMI.</p></li>
+          <li class="rounded-2xl bg-white/10 p-5"><i class="fa-solid fa-user-plus text-terre-300" aria-hidden="true"></i><p class="mt-3 font-semibold">Membre adhérent</p><p class="mt-1 text-sm text-papier/80">Étudiant·e de l'université, hors CMI, qui participe aux activités.</p></li>
+          <li class="rounded-2xl bg-white/10 p-5"><i class="fa-solid fa-user-graduate text-terre-300" aria-hidden="true"></i><p class="mt-3 font-semibold">Membre alumni</p><p class="mt-1 text-sm text-papier/80">Ancien·ne étudiant·e d'un CMI.</p></li>
+        </ul>
+      </div>
+    </section>`;
+}
+
+function blocBureau() {
+  const formations = getFormations();
+  const couleurs = ['bg-bordeaux', 'bg-sapin', 'bg-terre', 'bg-charbon'];
+  return `
+    <section class="mx-auto max-w-7xl px-5 pt-24 lg:px-8" aria-labelledby="titre-bureau">
+      ${enteteSection('Le bureau 2026-2027', '<span id="titre-bureau">Les visages de l\'association</span>', 'Élu lors de l\'assemblée générale du 11 octobre 2026, pour un an. Un bureau équilibré entre les CMI : aucun CMI n\'y occupe plus de deux postes.')}
+      <div class="grid gap-6 sm:grid-cols-2 lg:grid-cols-4">
+        ${getBureau().map((m, i) => {
+          const cmi = formations.find((f) => f.id === m.cmi);
+          return `
+          <article class="carte flex flex-col rounded-3xl border border-sable-200 bg-white p-6" data-aos="fade-up">
+            <span class="grid h-16 w-16 place-items-center rounded-full ${couleurs[i % couleurs.length]} font-titre text-2xl font-semibold text-papier" aria-hidden="true">${escapeHTML(initiales(m.nom))}</span>
+            <p class="mt-4 text-sm font-semibold uppercase tracking-[0.14em] text-terre">${escapeHTML(m.fonction)}</p>
+            <h3 class="mt-1 font-titre text-2xl font-semibold">${escapeHTML(m.nom)}</h3>
+            ${cmi ? `<p class="text-sm text-encre-50">${escapeHTML(cmi.sigle)}</p>` : ''}
+            <p class="mt-3 flex-1 text-encre-70">${escapeHTML(m.role)}</p>
+            ${m.vss ? '<p class="mt-4 inline-flex w-fit items-center gap-2 rounded-full bg-sapin-50 px-3 py-1 text-sm font-semibold text-sapin"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Référente VSS</p>' : ''}
+          </article>`;
+        }).join('')}
+      </div>
+      <p class="mt-6 text-encre-70">Pour joindre le bureau : <a class="font-semibold text-bordeaux underline decoration-terre underline-offset-4" href="mailto:${escapeHTML(CONFIG.emailContact)}">${escapeHTML(CONFIG.emailContact)}</a></p>
+    </section>`;
+}
+
+function blocVss() {
+  const ref = getBureau().find((m) => m.vss);
+  return `
+    <div class="rounded-[2rem] border-2 border-sapin bg-sapin-50 p-8">
+      <p class="flex items-center gap-3 font-titre text-2xl font-semibold text-sapin"><i class="fa-solid fa-shield-heart" aria-hidden="true"></i> Violences sexistes et sexuelles</p>
+      <p class="mt-3 leading-relaxed text-encre-70">
+        Si tu es victime ou témoin de violences sexistes ou sexuelles lors d'un événement ou dans la vie de l'association,
+        tu peux en parler en toute confidentialité${ref ? ` à notre référente VSS, <strong>${escapeHTML(ref.nom)}</strong>` : ' à la personne référente VSS du bureau'}.
+        Elle t'écoute et t'oriente vers les dispositifs de l'Université Paris Nanterre.
+      </p>
+      <p class="mt-3 text-encre-70">En cas de danger immédiat, appelle le <strong>17</strong> ou le <strong>112</strong>.</p>
+    </div>`;
+}
+
+function blocNewsletter() {
+  return `
+    <section class="mx-auto max-w-7xl px-5 lg:px-8" aria-labelledby="titre-newsletter">
+      <div class="relative overflow-hidden rounded-[2rem] bg-bordeaux px-6 py-14 text-papier md:px-14" data-aos="fade-up">
+        <img src="assets/logo-cmi-symbole-clair.png" alt="" aria-hidden="true" class="pointer-events-none absolute -right-10 -top-10 h-72 w-auto opacity-10">
+        <div class="relative grid items-center gap-10 lg:grid-cols-2">
+          <div>
+            <p class="font-main text-3xl text-terre-50">Juste l'essentiel.</p>
+            <h2 id="titre-newsletter" class="mt-1 font-titre text-4xl font-semibold leading-tight md:text-5xl">La lettre de l'asso</h2>
+            <p class="mt-4 max-w-lg text-lg leading-relaxed text-papier/85">
+              Les dates des prochains événements, les offres de stage relayées par les alumni et les nouvelles des trois CMI.
+              Pas de publicité, et tu peux te désinscrire quand tu veux.
+            </p>
+          </div>
+          <form data-form="newsletter" class="rounded-3xl bg-papier p-6 text-encre" novalidate>
+            <label for="email-newsletter" class="etiquette">Ton adresse e-mail</label>
+            <div class="flex flex-col gap-3 sm:flex-row">
+              <input id="email-newsletter" name="email" type="email" required maxlength="120" autocomplete="email" placeholder="prenom.nom@exemple.fr" class="champ flex-1">
+              <button type="submit" class="btn rounded-full bg-encre px-6 py-3 font-semibold text-papier hover:bg-bordeaux">Je m'abonne</button>
+            </div>
+            <label class="mt-4 flex items-start gap-3 text-sm text-encre-70">
+              <input name="consent" type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-[#8E1B2C]">
+              <span>J'accepte de recevoir la lettre de l'association CMI Paris X. Mon adresse ne sert qu'à cet envoi, jusqu'à ma désinscription. <button type="button" data-action="ouvrir-legal" data-legal="confidentialite" class="font-semibold underline decoration-terre underline-offset-2">En savoir plus</button></span>
+            </label>
+            <p class="erreur-champ" data-erreur="newsletter" role="alert"></p>
+          </form>
+        </div>
+      </div>
+    </section>`;
+}
+
+/* ======================================================================
+   11. VUES PUBLIQUES
+   ====================================================================== */
+function renderHome() {
+  const formations = getFormations();
+  const evenements = getUpcomingEvents().slice(0, 3);
+  const articles = getRecentArticles(3);
+  return `
+    <!-- Hero -->
+    <section class="fond-motif relative overflow-hidden border-b border-sable-200">
+      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 md:pt-20 lg:grid-cols-12 lg:px-8">
+        <div class="lg:col-span-7">
+          <p class="mb-5 inline-flex items-center gap-2 rounded-full border border-sable-300 bg-white/70 px-4 py-1.5 text-sm font-semibold text-encre-70">
+            <span class="h-2 w-2 rounded-full bg-sapin" aria-hidden="true"></span> CMI Paris X · Association loi 1901 · Université Paris Nanterre
+          </p>
+          <h1 class="font-titre text-5xl font-semibold leading-[1.02] sm:text-6xl lg:text-7xl">
+            Trois CMI, une seule <span class="souligne-main">bannière${SOULIGNE_SVG}</span>.
+          </h1>
+          <p class="mt-7 max-w-xl text-lg leading-relaxed text-encre-70 md:text-xl">
+            Aéronautique, géographie des transitions, économie et data : CMI Paris X réunit les étudiants et les alumni
+            des trois Cursus Master en Ingénierie de l'Université Paris Nanterre. Nous faisons connaître nos cursus,
+            accompagnons vos projets et animons la vie étudiante, sur le campus comme en dehors.
+          </p>
+          <div class="mt-9 flex flex-col gap-3 sm:flex-row">
+            <a href="#formations" class="btn inline-flex items-center justify-center gap-2 rounded-full bg-bordeaux px-7 py-3.5 font-semibold text-papier shadow-md hover:bg-bordeaux-600">Découvrir nos formations <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a>
+            <a href="#alumni" class="btn inline-flex items-center justify-center gap-2 rounded-full border-2 border-encre px-7 py-3.5 font-semibold hover:bg-encre hover:text-papier">Rejoindre le réseau</a>
+          </div>
+          <p class="mt-8 font-main text-3xl text-terre">ATE, TTP, D3S… et toi ?</p>
+        </div>
+
+        <!-- Les trois CMI, comme des fiches posées sur la table -->
+        <div class="relative mx-auto h-[400px] w-full max-w-md lg:col-span-5" aria-label="Les trois CMI de l'association">
+          ${formations.map((f, i) => {
+            const positions = ['left-0 top-4 -rotate-6 bg-white', 'right-0 top-28 rotate-3 bg-sable', 'left-8 top-[230px] -rotate-2 bg-white'];
+            return `
+            <a href="#formations" class="fiche absolute block w-64 rounded-2xl border border-sable-300 p-5 ${positions[i] || ''}">
+              <span class="flex items-center gap-3">
+                <span class="grid h-10 w-10 place-items-center rounded-xl ${['bg-bordeaux', 'bg-sapin', 'bg-terre'][i] || 'bg-bordeaux'} text-papier"><i class="fa-solid ${escapeHTML(f.icone)}" aria-hidden="true"></i></span>
+                <span class="font-titre text-2xl font-semibold">${escapeHTML(f.sigle)}</span>
+              </span>
+              <span class="mt-2 block text-sm leading-snug text-encre-70">${f.intitule ? escapeHTML(f.intitule) : 'Présentation à venir'}</span>
+            </a>`;
+          }).join('')}
+          <img src="assets/logo-cmi-symbole.png" alt="" class="absolute bottom-2 right-4 h-24 w-auto rotate-6 opacity-90">
+        </div>
+      </div>
+    </section>
+
+    <!-- Nos CMI -->
+    <section class="mx-auto max-w-7xl px-5 py-24 lg:px-8">
+      ${enteteSection('Nos formations', 'Trois cursus, une même association', 'Le CMI est une formation d\'ingénieur à l\'université, en cinq ans, adossée à une licence puis à un master, avec davantage de projets, de stages et d\'ouverture.')}
+      <div class="grid gap-7 md:grid-cols-3">${formations.map((f) => carteFormation(f)).join('')}</div>
+    </section>
+
+    <!-- Manifeste (aperçu) -->
+    <section class="border-y border-sable-200 bg-white">
+      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 lg:grid-cols-2 lg:px-8">
+        <div data-aos="fade-up">
+          <p class="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-bordeaux">Notre manifeste</p>
+          <blockquote class="font-titre text-4xl font-semibold leading-tight md:text-5xl">« Personne ne réussit son CMI tout seul. »</blockquote>
+          <p class="mt-6 text-lg leading-relaxed text-encre-70">
+            C'est l'idée qui nous rassemble. Un CMI est exigeant, et il se vit mieux à plusieurs :
+            entre promotions, entre les trois cursus, et avec celles et ceux qui sont passés avant nous.
+          </p>
+          <a href="#manifeste" class="btn mt-8 inline-flex items-center gap-2 rounded-full border-2 border-encre px-6 py-3 font-semibold hover:bg-encre hover:text-papier">Lire le manifeste</a>
+        </div>
+        <ul class="grid gap-4 sm:grid-cols-2">
+          ${PILIERS.map((p) => `
+            <li class="rounded-3xl bg-papier p-6" data-aos="fade-up">
+              <i class="fa-solid ${p.icone} text-xl text-bordeaux" aria-hidden="true"></i>
+              <p class="mt-3 font-titre text-2xl font-semibold">${p.titre}</p>
+              <p class="mt-1 text-encre-70">${p.resume}</p>
+            </li>`).join('')}
+        </ul>
+      </div>
+    </section>
+
+    <!-- Adhésion -->
+    ${blocAdhesion()}
+
+    <!-- Bureau -->
+    ${blocBureau()}
+
+    <!-- Événements -->
+    <section class="mx-auto max-w-7xl px-5 py-24 lg:px-8">
+      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        ${enteteSection('Agenda', 'Les prochains rendez-vous')}
+        <a href="#evenements" class="mb-12 inline-flex items-center gap-2 font-semibold text-bordeaux">Tout l'agenda <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a>
+      </div>
+      <div class="grid gap-6">${evenements.length ? evenements.map(carteEvenement).join('') : etatVideEvenements()}</div>
+    </section>
+
+    <!-- Articles -->
+    <section class="mx-auto max-w-7xl px-5 pb-24 lg:px-8">
+      <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
+        ${enteteSection('Le journal', 'Derniers articles')}
+        ${articles.length ? '<a href="#articles" class="mb-12 inline-flex items-center gap-2 font-semibold text-bordeaux">Tous les articles <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a>' : ''}
+      </div>
+      ${articles.length ? `<div class="grid gap-7 md:grid-cols-3">${articles.map(carteArticle).join('')}</div>` : etatVideArticles()}
+    </section>
+
+    ${blocNewsletter()}`;
+}
+
+const PILIERS = [
+  {
+    titre: 'Fédérer', icone: 'fa-people-group', resume: 'Réunir les trois CMI de Nanterre sous une seule bannière.',
+    texte: "ATE, TTP et D3S ne partagent ni la même discipline, ni toujours le même campus. C'est justement pour cela que nous voulons les réunir sous une seule bannière. Rencontres entre promotions, moments conviviaux, projets communs : l'association crée des occasions de se croiser, de se découvrir et de faire des choses ensemble. Elle participe aussi à l'animation du campus de l'Université Paris Nanterre, et organise des événements et des projets à l'extérieur, pour que la vie étudiante ne s'arrête pas à la sortie des cours."
+  },
+  {
+    titre: 'Promouvoir', icone: 'fa-bullhorn', resume: 'Faire connaître les CMI et les relier au réseau national.',
+    texte: "Les CMI restent encore peu connus, y compris à l'université. Nous voulons les faire découvrir par des actions et des événements variés, auprès de celles et ceux qui ne les connaissent pas encore. Nous tenons aussi à mettre nos étudiants en contact avec les autres CMI de France : avec la fédération CMI France, l'association participe sous ses couleurs aux événements inter-CMI, comme le week-end d'intégration, les concours sportifs et le séminaire. Ces rencontres permettent de voir comment d'autres vivent le même cursus, et souvent de nouer des amitiés durables."
+  },
+  {
+    titre: 'Accompagner', icone: 'fa-hands-holding', resume: 'Soutenir les projets scolaires et professionnels, en CMI ou non.',
+    texte: "Trouver un stage, préparer une candidature, monter un projet, s'orienter après la licence : les questions ne manquent pas. L'association accompagne les étudiants dans la réalisation de leurs projets professionnels ou scolaires, qu'ils soient inscrits dans un CMI ou non. Partage d'expériences entre promotions, conseils, mises en relation : nous préférons des réponses concrètes, construites avec celles et ceux qui sont déjà passés par là."
+  },
+  {
+    titre: 'Relier', icone: 'fa-user-graduate', resume: 'Créer un réseau d\'alumni entre université et monde professionnel.',
+    texte: "Les diplômés des CMI sont la meilleure boussole pour celles et ceux qui commencent. Nous voulons construire avec eux un réseau durable, pour rapprocher le monde universitaire et le monde professionnel : témoignages, interventions lors de nos événements, conseils, offres de stage ou d'emploi relayées. Chaque ancien reste une ressource pour les promotions suivantes, et chaque étudiant pourra, à son tour, aider ceux qui arrivent."
+  }
+];
+
+function renderManifeste() {
+  return `
+    ${enTetePage('Manifeste', 'Ce qui nous tient à cœur', '')}
+    <section class="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+      <div class="grid gap-14 lg:grid-cols-12">
+        <div class="lg:col-span-7" data-aos="fade-up">
+          <div class="space-y-5 text-lg leading-relaxed text-encre-70">
+            <p class="text-xl text-encre">
+              Les Cursus Master en Ingénierie forment des spécialistes à l'université, en cinq ans, au contact de la recherche.
+              À Paris Nanterre, trois CMI très différents coexistent : l'aéronautique et l'énergie à Ville-d'Avray,
+              la géographie des transitions et la science des données à Nanterre. Des disciplines éloignées, mais beaucoup de questions et de semaines chargées en commun.
+            </p>
+            <p>
+              CMI Paris X est née d'une idée simple : ces trois cursus ont tout intérêt à avancer ensemble.
+              L'association veut les réunir sous une seule bannière, les faire connaître, accompagner les étudiants dans leurs projets
+              et tisser des liens durables avec les alumni. Elle est ouverte à toutes et à tous : étudiants des CMI, étudiants de l'université
+              qui partagent nos activités, anciens des CMI et personnes qui souhaitent soutenir le projet.
+              Ce manifeste traduit en mots simples l'objet inscrit dans nos statuts. Il évoluera avec celles et ceux qui feront vivre l'association.
+            </p>
+          </div>
+        </div>
+        <aside class="lg:col-span-5" data-aos="fade-up">
+          <figure class="rounded-3xl bg-bordeaux p-8 text-papier">
+            <blockquote class="font-titre text-4xl font-semibold leading-tight">« Personne ne réussit son CMI tout seul. »</blockquote>
+            <figcaption class="mt-5 font-main text-2xl text-terre-50">Le bureau de l'association</figcaption>
+          </figure>
+        </aside>
+      </div>
+
+      <div class="mt-20 grid gap-8 md:grid-cols-2">
+        ${PILIERS.map((p, i) => `
+          <article class="rounded-3xl border border-sable-200 bg-white p-8" data-aos="fade-up">
+            <div class="flex items-center gap-4">
+              <span class="grid h-14 w-14 place-items-center rounded-2xl ${i % 2 ? 'bg-sapin-50 text-sapin' : 'bg-bordeaux-50 text-bordeaux'} text-xl"><i class="fa-solid ${p.icone}" aria-hidden="true"></i></span>
+              <h2 class="font-titre text-3xl font-semibold">${p.titre}</h2>
+            </div>
+            <p class="mt-5 leading-relaxed text-encre-70">${p.texte}</p>
+          </article>`).join('')}
+      </div>
+
+      <!-- Objet de l'association, fidèle à l'article 2 des statuts -->
+      <section class="mt-16 rounded-[2rem] bg-sable p-8 md:p-10" data-aos="fade-up" aria-labelledby="titre-objet">
+        <p class="text-sm font-semibold uppercase tracking-[0.16em] text-terre">Article 2 de nos statuts</p>
+        <h2 id="titre-objet" class="mt-1 font-titre text-3xl font-semibold">Ce que l'association s'engage à faire</h2>
+        <ul class="mt-6 grid gap-x-10 gap-y-3 md:grid-cols-2">
+          ${[
+            'Réunir les trois CMI de l\'Université Paris Nanterre sous une seule bannière.',
+            'Promouvoir les CMI par des actions et des événements variés.',
+            'Permettre aux étudiants en CMI de Paris Nanterre d\'être en contact avec les autres CMI de France.',
+            'Participer, sous les couleurs de l\'association, aux événements inter-CMI de la fédération CMI France : week-end d\'intégration, concours sportifs, séminaire.',
+            'Accompagner les étudiants, en CMI ou non, dans leurs projets professionnels ou scolaires.',
+            'Créer un réseau avec les alumni des CMI, pour rapprocher le monde universitaire et le monde professionnel.',
+            'Animer le campus de l\'Université Paris Nanterre.',
+            'Faire vivre l\'association par des événements et des projets à l\'extérieur du campus.'
+          ].map((t) => `<li class="flex gap-3"><i class="fa-solid fa-check mt-1.5 text-sapin" aria-hidden="true"></i><span class="text-encre-70">${t}</span></li>`).join('')}
+        </ul>
+        <p class="mt-6 text-sm text-encre-50">CMI Paris X, association régie par la loi du 1er juillet 1901, RNA W922019399. Statuts adoptés par l'assemblée générale du 11 octobre 2026.</p>
+      </section>
+    </section>
+    ${blocNewsletter()}`;
+}
+
+function renderFormations() {
+  return `
+    ${enTetePage('Nos CMI', 'Trois cursus d\'ingénierie à Paris Nanterre', 'Trois disciplines, deux campus, une même exigence : chaque CMI s\'appuie sur une licence puis un master de l\'université, et ajoute des enseignements, des projets, des stages et une mobilité internationale pour obtenir le label national CMI-Figure.')}
+    <section class="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+      <div class="grid gap-7 lg:grid-cols-3">${getFormations().map((f) => carteFormation(f, true)).join('')}</div>
+      <p class="mt-10 max-w-2xl text-encre-70" data-aos="fade-up">
+        Les informations officielles (programmes, admissions, calendrier) se trouvent sur les sites de l'université.
+        Ces fiches en donnent un aperçu rédigé par les étudiants.
+      </p>
+
+      <!-- Réseau national : fédération CMI France -->
+      <aside class="mt-14 flex flex-col gap-6 rounded-[2rem] border-2 border-sable-200 bg-white p-7 sm:flex-row sm:items-center md:p-9" data-aos="fade-up" aria-labelledby="titre-cmi-france">
+        <img src="assets/logo-cmi-france.png" alt="Logo de la fédération CMI France" class="h-24 w-auto shrink-0 self-start sm:self-center">
+        <div class="flex-1">
+          <p class="text-sm font-semibold uppercase tracking-[0.16em] text-terre">Un réseau national</p>
+          <h2 id="titre-cmi-france" class="mt-1 font-titre text-3xl font-semibold">Membre de la fédération CMI France</h2>
+          <p class="mt-2 leading-relaxed text-encre-70">
+            Notre association fait partie de CMI France, la fédération qui rassemble les associations étudiantes des CMI de tout le pays.
+            Grâce à elle, nos membres retrouvent les étudiants des autres universités lors du week-end d'intégration (WECMI),
+            des rencontres sportives et des séminaires.
+          </p>
+        </div>
+        ${CONFIG.cmiFranceUrl && validateURL(CONFIG.cmiFranceUrl) ? `<a href="${escapeHTML(CONFIG.cmiFranceUrl)}" target="_blank" rel="noopener noreferrer" class="btn inline-flex shrink-0 items-center gap-2 rounded-full border-2 border-encre px-5 py-2.5 font-semibold hover:bg-encre hover:text-papier">Découvrir CMI France <i class="fa-solid fa-arrow-up-right-from-square text-xs" aria-hidden="true"></i></a>` : ''}
+      </aside>
+    </section>`;
+}
+
+let filtreEvenement = 'Tous';
+function renderEvents() {
+  const tous = getUpcomingEvents();
+  const liste = filtreEvenement === 'Tous' ? tous : tous.filter((e) => e.type === filtreEvenement);
+  return `
+    ${enTetePage('Événements', 'L\'agenda de l\'association', 'Conférences, rencontres avec les alumni, soirées et forums : voici ce qui se prépare.')}
+    <section class="mx-auto max-w-7xl px-5 py-16 lg:px-8">
+      <div class="mb-10 flex flex-wrap gap-2" role="group" aria-label="Filtrer par type d'événement">
+        ${['Tous', ...TYPES_EVENEMENT].map((t) => `
+          <button type="button" data-action="filtrer-evenements" data-type="${escapeHTML(t)}" aria-pressed="${t === filtreEvenement}"
+            class="btn rounded-full border-2 px-4 py-2 text-sm font-semibold ${t === filtreEvenement ? 'border-bordeaux bg-bordeaux text-papier' : 'border-sable-300 bg-white hover:border-bordeaux'}">${escapeHTML(t)}</button>`).join('')}
+      </div>
+      <div class="grid gap-6">
+        ${liste.length ? liste.map(carteEvenement).join('') : (tous.length ? `<p class="rounded-3xl bg-white p-10 text-center text-encre-70">Aucun événement de type « ${escapeHTML(filtreEvenement)} » pour le moment.</p>` : etatVideEvenements())}
+      </div>
+    </section>`;
+}
+
+function renderArticles() {
+  const articles = getArticles();
+  return `
+    ${enTetePage('Articles', 'Le journal de l\'association', 'Vie des CMI, retours d\'expérience, conseils pour les stages : des articles écrits par les étudiants et les alumni.')}
+    <section class="mx-auto max-w-7xl px-5 py-16 lg:px-8">
+      ${articles.length ? `<div class="grid gap-7 md:grid-cols-2 lg:grid-cols-3">${articles.map(carteArticle).join('')}</div>` : etatVideArticles()}
+    </section>`;
+}
+
+function renderAlumni() {
+  const temoignages = getTestimonials();
+  const emplacements = Math.max(0, 4 - temoignages.length);
+  return `
+    ${enTetePage('Alumni', 'Le réseau des anciens', 'Les diplômés des CMI de Nanterre sont la meilleure boussole pour celles et ceux qui commencent. Leur expérience, leurs conseils et parfois leurs offres de stage font vivre le réseau.')}
+    <section class="mx-auto max-w-7xl px-5 py-16 lg:px-8">
+      <div class="grid gap-7 md:grid-cols-2 xl:grid-cols-4">
+        ${temoignages.map(carteTemoignage).join('')}
+        ${Array.from({ length: emplacements }, emplacementTemoignage).join('')}
+      </div>
+
+      <div class="mt-16 grid items-center gap-10 rounded-[2rem] border-2 border-sable-200 bg-white p-8 md:p-12 lg:grid-cols-2" data-aos="fade-up">
+        <div>
+          <p class="font-main text-3xl text-bordeaux">Tu es passé·e par un CMI ?</p>
+          <h2 class="mt-1 font-titre text-4xl font-semibold">Rejoins le réseau alumni</h2>
+          <p class="mt-4 text-lg leading-relaxed text-encre-70">Selon tes disponibilités, tu peux parrainer un étudiant, intervenir lors d'une conférence ou relayer une offre de stage. Quelques heures par an suffisent pour faire une vraie différence.</p>
+        </div>
+        <ul class="space-y-4">
+          <li class="flex gap-4"><i class="fa-solid fa-handshake-angle mt-1 text-xl text-terre" aria-hidden="true"></i><span><strong>Mentorat</strong> : accompagner un étudiant dans ses choix de parcours.</span></li>
+          <li class="flex gap-4"><i class="fa-solid fa-microphone-lines mt-1 text-xl text-terre" aria-hidden="true"></i><span><strong>Interventions</strong> : raconter ton métier lors d'un événement.</span></li>
+          <li class="flex gap-4"><i class="fa-solid fa-briefcase mt-1 text-xl text-terre" aria-hidden="true"></i><span><strong>Offres</strong> : relayer un stage, une alternance ou un premier emploi.</span></li>
+          <li><a href="#contact" data-sujet="Rejoindre le réseau alumni" class="btn mt-2 inline-flex items-center gap-2 rounded-full bg-bordeaux px-6 py-3 font-semibold text-papier hover:bg-bordeaux-600">Rejoindre le réseau alumni <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a></li>
+        </ul>
+      </div>
+    </section>`;
+}
+
+/* Documents publiés. Ne jamais ajouter ici un document qui contient des données
+   personnelles (téléphones, adresses, e-mails personnels) ou des signatures. */
+const DOCUMENTS = [
+  {
+    titre: 'Statuts de l\'association',
+    description: 'Dénomination, objet, membres, fonctionnement, ressources. Adoptés par l\'assemblée générale du 11 octobre 2026.',
+    fichier: 'docs/statuts-cmi-paris-x.pdf', format: 'PDF · 2 pages', icone: 'fa-scale-balanced',
+    note: 'Version publique, sans signatures. La version signée peut être consultée sur demande.'
+  },
+  {
+    titre: 'Charte des associations étudiantes',
+    description: 'Le cadre fixé par l\'Université Paris Nanterre pour les associations étudiantes, que l\'association s\'engage à respecter.',
+    fichier: 'docs/charte-associations-universite-paris-nanterre.pdf', format: 'PDF · document de l\'université', icone: 'fa-building-columns',
+    note: ''
+  }
+];
+
+function renderDocuments() {
+  return `
+    ${enTetePage('Documents', 'Les documents officiels de l\'association', 'Par souci de transparence, nos statuts et le cadre dans lequel nous agissons sont consultables par toutes et tous.')}
+    <section class="mx-auto max-w-7xl px-5 py-16 lg:px-8">
+      <div class="grid gap-6 md:grid-cols-2">
+        ${DOCUMENTS.map((d) => `
+          <article class="carte flex flex-col rounded-3xl border border-sable-200 bg-white p-7" data-aos="fade-up">
+            <div class="flex items-start gap-4">
+              <span class="grid h-14 w-14 shrink-0 place-items-center rounded-2xl bg-bordeaux-50 text-xl text-bordeaux"><i class="fa-solid ${d.icone}" aria-hidden="true"></i></span>
+              <div>
+                <h2 class="font-titre text-2xl font-semibold">${escapeHTML(d.titre)}</h2>
+                <p class="mt-1 text-sm text-encre-50">${escapeHTML(d.format)}</p>
+              </div>
+            </div>
+            <p class="mt-4 flex-1 leading-relaxed text-encre-70">${escapeHTML(d.description)}</p>
+            ${d.note ? `<p class="mt-3 text-sm text-encre-50">${escapeHTML(d.note)}</p>` : ''}
+            <a href="${escapeHTML(d.fichier)}" target="_blank" rel="noopener" class="btn mt-6 inline-flex w-fit items-center gap-2 rounded-full bg-bordeaux px-5 py-2.5 font-semibold text-papier hover:bg-bordeaux-600"><i class="fa-solid fa-file-pdf" aria-hidden="true"></i> Ouvrir le document</a>
+          </article>`).join('')}
+      </div>
+
+      <div class="mt-10 grid gap-6 lg:grid-cols-3">
+        <article class="rounded-3xl bg-sable p-7 lg:col-span-2" data-aos="fade-up">
+          <p class="text-sm font-semibold uppercase tracking-[0.16em] text-terre">Assemblée générale du 11 octobre 2026</p>
+          <h2 class="mt-1 font-titre text-2xl font-semibold">Les décisions prises</h2>
+          <ul class="mt-4 space-y-2 text-encre-70">
+            ${[
+              'Quitus donné aux anciens dirigeants pour leur gestion.',
+              'Transfert du siège à l\'Université Paris Nanterre, sous réserve de l\'attestation de domiciliation.',
+              'Adoption de nouveaux statuts et de la dénomination « CMI Paris X ».',
+              'Élection d\'un bureau de quatre membres pour un an.',
+              'Participation au WECMI, le week-end d\'intégration inter-CMI de CMI France.',
+              'Adhésion à la fédération CMI France.'
+            ].map((t) => `<li class="flex gap-3"><i class="fa-solid fa-check mt-1.5 text-sapin" aria-hidden="true"></i><span>${t}</span></li>`).join('')}
+          </ul>
+          <p class="mt-4 text-sm text-encre-50">Toutes les résolutions ont été adoptées. Le procès-verbal complet peut être consulté par les membres sur demande.</p>
+        </article>
+        <article class="rounded-3xl border border-sable-200 bg-white p-7" data-aos="fade-up">
+          <h2 class="font-titre text-2xl font-semibold">Identité de l'association</h2>
+          <dl class="mt-4 space-y-3 text-encre-70">
+            <div><dt class="text-sm text-encre-50">Dénomination</dt><dd class="font-semibold text-encre">${escapeHTML(ASSO.nom)}</dd></div>
+            <div><dt class="text-sm text-encre-50">Forme</dt><dd>Association loi 1901</dd></div>
+            <div><dt class="text-sm text-encre-50">Numéro RNA</dt><dd>${escapeHTML(ASSO.rna)}</dd></div>
+            <div><dt class="text-sm text-encre-50">Siège</dt><dd>${escapeHTML(ASSO.siege)}</dd></div>
+            <div><dt class="text-sm text-encre-50">Fédération</dt><dd>Membre de CMI France</dd></div>
+          </dl>
+        </article>
+      </div>
+      <p class="mt-8 text-encre-70">Une question sur ces documents ? <a href="#contact" data-sujet="Question sur les documents de l'association" class="font-semibold text-bordeaux underline decoration-terre underline-offset-4">Écris au bureau</a>.</p>
+    </section>`;
+}
+
+let sujetContact = '';
+function renderContact() {
+  const sujets = ['Question générale', 'Rejoindre l\'association', 'Rejoindre le réseau alumni', 'Partenariat entreprise', 'Proposer un article'];
+  const sujet = sujetContact;
+  sujetContact = '';
+  return `
+    ${enTetePage('Contact', 'Écris-nous', 'Une question sur les CMI, une idée d\'événement, une envie de t\'impliquer ? Le bureau lit chaque message.')}
+    <section class="mx-auto grid max-w-7xl gap-12 px-5 py-16 lg:grid-cols-12 lg:px-8">
+      <form data-form="contact" class="space-y-5 rounded-[2rem] border border-sable-200 bg-white p-7 md:p-10 lg:col-span-7" novalidate>
+        <div class="grid gap-5 sm:grid-cols-2">
+          <div>
+            <label for="contact-nom" class="etiquette">Nom</label>
+            <input id="contact-nom" name="nom" type="text" required maxlength="80" autocomplete="name" class="champ">
+            <p class="erreur-champ" data-erreur="nom"></p>
+          </div>
+          <div>
+            <label for="contact-email" class="etiquette">E-mail</label>
+            <input id="contact-email" name="email" type="email" required maxlength="120" autocomplete="email" class="champ">
+            <p class="erreur-champ" data-erreur="email"></p>
+          </div>
+        </div>
+        <div>
+          <label for="contact-sujet" class="etiquette">Sujet</label>
+          <select id="contact-sujet" name="sujet" class="champ">
+            ${sujet && !sujets.includes(sujet) ? `<option selected>${escapeHTML(sujet)}</option>` : ''}
+            ${sujets.map((s) => `<option ${s === sujet ? 'selected' : ''}>${escapeHTML(s)}</option>`).join('')}
+          </select>
+        </div>
+        <div>
+          <label for="contact-message" class="etiquette">Message</label>
+          <textarea id="contact-message" name="message" rows="6" required maxlength="2000" class="champ"></textarea>
+          <p class="erreur-champ" data-erreur="message"></p>
+        </div>
+        <p class="text-sm text-encre-50">Tes coordonnées servent uniquement à te répondre et sont supprimées au plus tard ${ASSO.conservationMessagesMois} mois après notre dernier échange. <button type="button" data-action="ouvrir-legal" data-legal="confidentialite" class="font-semibold underline decoration-terre underline-offset-2">Tes droits</button></p>
+        <button type="submit" class="btn rounded-full bg-bordeaux px-7 py-3 font-semibold text-papier hover:bg-bordeaux-600">Envoyer le message</button>
+      </form>
+      <aside class="space-y-6 lg:col-span-5">
+        <div class="rounded-[2rem] bg-sable p-8">
+          <h2 class="font-titre text-3xl font-semibold">Nous trouver</h2>
+          <ul class="mt-5 space-y-4 text-encre-70">
+            <li class="flex gap-3"><i class="fa-solid fa-location-dot mt-1 text-bordeaux" aria-hidden="true"></i><span>Université Paris Nanterre<br>200 avenue de la République, 92000 Nanterre</span></li>
+            <li class="flex gap-3"><i class="fa-solid fa-envelope mt-1 text-bordeaux" aria-hidden="true"></i><a class="underline decoration-terre underline-offset-4" href="mailto:${escapeHTML(CONFIG.emailContact)}">${escapeHTML(CONFIG.emailContact)}</a></li>
+            <li class="flex gap-3"><i class="fa-brands fa-instagram mt-1 text-bordeaux" aria-hidden="true"></i><a class="underline decoration-terre underline-offset-4" href="${escapeHTML(CONFIG.instagram)}" target="_blank" rel="noopener noreferrer">@cmi_x</a></li>
+            <li class="flex gap-3"><i class="fa-brands fa-whatsapp mt-1 text-bordeaux" aria-hidden="true"></i><a class="underline decoration-terre underline-offset-4" href="https://chat.whatsapp.com/C7LbnrAMvLd523sEEeTpLK" target="_blank" rel="noopener noreferrer">Groupe WhatsApp de l'association</a></li>
+          </ul>
+        </div>
+        <p class="px-2 font-main text-2xl leading-snug text-encre-70">On répond en général sous quelques jours, un peu plus en période d'examens.</p>
+        ${blocVss()}
+      </aside>
+    </section>`;
+}
+
+/* ======================================================================
+   12. ESPACE BUREAU (ADMIN)
+   ====================================================================== */
+const SECTIONS_ADMIN = [
+  { id: 'evenements', libelle: 'Événements', icone: 'fa-calendar-days' },
+  { id: 'articles', libelle: 'Articles', icone: 'fa-newspaper' },
+  { id: 'temoignages', libelle: 'Témoignages', icone: 'fa-quote-left' },
+  { id: 'formations', libelle: 'Fiches CMI', icone: 'fa-graduation-cap' },
+  { id: 'bureau', libelle: 'Bureau', icone: 'fa-people-group' },
+  { id: 'newsletter', libelle: 'Newsletter', icone: 'fa-envelope-open-text' },
+  { id: 'messages', libelle: 'Messages', icone: 'fa-inbox' },
+  { id: 'statistiques', libelle: 'Statistiques', icone: 'fa-chart-pie' },
+  { id: 'parametres', libelle: 'Paramètres', icone: 'fa-gear' }
+];
+
+let edition = { evenement: null, article: null, temoignage: null, formation: null };
+
+function renderAdmin(section) {
+  const session = checkSession();
+  const identifiants = getData(CLES.credentials);
+  if (!SECTIONS_ADMIN.some((s) => s.id === section)) section = 'evenements';
+  const nonLus = getMessages().filter((m) => !m.lu).length;
+  const contenu = {
+    evenements: adminEvenements, articles: adminArticles, temoignages: adminTemoignages, formations: adminFormations, bureau: adminBureau,
+    newsletter: adminNewsletter, messages: adminMessages, statistiques: adminStatistiques, parametres: adminParametres
+  }[section]();
+
+  return `
+    <div class="min-h-screen bg-papier">
+      <header class="sticky top-0 z-40 border-b border-sable-200 bg-white/90 backdrop-blur">
+        <div class="flex h-16 items-center justify-between gap-4 px-5">
+          <div class="flex items-center gap-3">
+            <img src="assets/logo-cmi-symbole.png" alt="" class="h-9 w-auto">
+            <p class="font-titre text-xl font-semibold">Bienvenue, ${escapeHTML(session.user)}</p>
+          </div>
+          <div class="flex items-center gap-2">
+            <a href="#accueil" class="btn hidden rounded-full px-4 py-2 text-sm font-semibold hover:bg-sable sm:inline-flex">Voir le site</a>
+            <button type="button" data-action="deconnexion" class="btn inline-flex items-center gap-2 rounded-full bg-encre px-4 py-2 text-sm font-semibold text-papier hover:bg-bordeaux"><i class="fa-solid fa-right-from-bracket" aria-hidden="true"></i> Déconnexion</button>
+          </div>
+        </div>
+      </header>
+      <div class="lg:flex">
+        <nav class="border-b border-sable-200 bg-white lg:sticky lg:top-16 lg:h-[calc(100vh-4rem)] lg:w-64 lg:shrink-0 lg:border-b-0 lg:border-r" aria-label="Sections de l'espace bureau">
+          <ul class="flex gap-1 overflow-x-auto p-3 lg:flex-col">
+            ${SECTIONS_ADMIN.map((s) => `
+              <li><a href="#admin/${s.id}" class="admin-lien flex items-center gap-3 whitespace-nowrap rounded-xl px-4 py-2.5 hover:bg-papier" ${s.id === section ? 'aria-current="page"' : ''}>
+                <i class="fa-solid ${s.icone} w-5 text-center" aria-hidden="true"></i>${s.libelle}
+                ${s.id === 'messages' && nonLus ? `<span class="ml-auto rounded-full bg-bordeaux px-2 text-xs font-bold text-papier">${nonLus}</span>` : ''}
+              </a></li>`).join('')}
+          </ul>
+        </nav>
+        <div class="min-w-0 flex-1 p-5 md:p-10">
+          ${identifiants.isDefault ? `
+            <div class="mb-8 flex flex-col gap-3 rounded-2xl border-l-4 border-bordeaux bg-bordeaux-50 p-5 sm:flex-row sm:items-center sm:justify-between" role="alert">
+              <p><strong>Mot de passe par défaut.</strong> Change-le avant de partager l'accès.</p>
+              <a href="#admin/parametres" class="font-semibold text-bordeaux underline">Changer le mot de passe</a>
+            </div>` : ''}
+          ${contenu}
+        </div>
+      </div>
+    </div>`;
+}
+
+function titreAdmin(titre, description = '') {
+  return `<div class="mb-8"><h1 class="font-titre text-4xl font-semibold">${titre}</h1>${description ? `<p class="mt-2 max-w-2xl text-encre-70">${description}</p>` : ''}</div>`;
+}
+
+function champ({ nom, libelle, type = 'text', valeur = '', requis = true, options = null, attributs = '', aide = '', idChamp = '' }) {
+  const id = idChamp || 'f-' + nom;
+  let controle;
+  if (type === 'textarea') controle = `<textarea id="${id}" name="${nom}" class="champ" ${requis ? 'required' : ''} ${attributs}>${escapeHTML(valeur)}</textarea>`;
+  else if (type === 'select') controle = `<select id="${id}" name="${nom}" class="champ" ${requis ? 'required' : ''}>${options.map((o) => `<option value="${escapeHTML(o.valeur ?? o)}" ${String(o.valeur ?? o) === String(valeur) ? 'selected' : ''}>${escapeHTML(o.libelle ?? o)}</option>`).join('')}</select>`;
+  else controle = `<input id="${id}" name="${nom}" type="${type}" value="${escapeHTML(valeur)}" class="champ" ${requis ? 'required' : ''} ${attributs}>`;
+  return `<div><label for="${id}" class="etiquette">${libelle}${requis ? '' : ' <span class="font-normal text-encre-50">(facultatif)</span>'}</label>${controle}${aide ? `<p class="mt-1 text-sm text-encre-50">${aide}</p>` : ''}<p class="erreur-champ" data-erreur="${nom}"></p></div>`;
+}
+
+function boutonsFormulaire(enEdition, libelle) {
+  return `
+    <div class="flex flex-wrap gap-3">
+      <button type="submit" class="btn rounded-full bg-bordeaux px-6 py-3 font-semibold text-papier hover:bg-bordeaux-600">${enEdition ? 'Enregistrer les modifications' : libelle}</button>
+      ${enEdition ? '<button type="button" data-action="annuler-edition" class="btn rounded-full border-2 border-sable-300 px-6 py-3 font-semibold hover:bg-sable">Annuler</button>' : ''}
+    </div>`;
+}
+
+function actionsLigne(type, id) {
+  return `
+    <div class="flex gap-1">
+      <button type="button" data-action="modifier-${type}" data-id="${escapeHTML(id)}" class="grid h-9 w-9 place-items-center rounded-lg hover:bg-sable" aria-label="Modifier"><i class="fa-solid fa-pen" aria-hidden="true"></i></button>
+      <button type="button" data-action="supprimer-${type}" data-id="${escapeHTML(id)}" class="grid h-9 w-9 place-items-center rounded-lg text-bordeaux hover:bg-bordeaux-50" aria-label="Supprimer"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+    </div>`;
+}
+
+function adminEvenements() {
+  const liste = getEvents();
+  const e = edition.evenement ? liste.find((x) => x.id === edition.evenement) : null;
+  return `
+    ${titreAdmin('Événements', 'Les événements à venir apparaissent automatiquement sur le site, du plus proche au plus lointain.')}
+    <div class="grid gap-8 2xl:grid-cols-5">
+      <section class="rounded-3xl border border-sable-200 bg-white p-6 2xl:col-span-3" aria-labelledby="t-liste-ev">
+        <h2 id="t-liste-ev" class="mb-4 font-titre text-2xl font-semibold">Liste (${liste.length})</h2>
+        ${liste.length ? `
+          <div class="overflow-x-auto"><table class="tableau w-full min-w-[560px]">
+            <thead><tr><th scope="col">Date</th><th scope="col">Titre</th><th scope="col">Type</th><th scope="col">Lieu</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+            <tbody>${liste.map((ev) => `
+              <tr class="${ev.date < aujourdhuiISO() ? 'opacity-60' : ''}">
+                <td class="whitespace-nowrap">${escapeHTML(formatDate(ev.date, { day: '2-digit', month: 'short', year: 'numeric' }))}<br><span class="text-sm text-encre-50">${escapeHTML(ev.time)}</span></td>
+                <td class="font-semibold">${escapeHTML(ev.title)}${ev.date < aujourdhuiISO() ? ' <span class="text-xs font-normal">(passé)</span>' : ''}</td>
+                <td>${escapeHTML(ev.type)}</td>
+                <td>${escapeHTML(ev.location)}</td>
+                <td>${actionsLigne('evenement', ev.id)}</td>
+              </tr>`).join('')}</tbody>
+          </table></div>` : '<p class="text-encre-70">Aucun événement. Le site affiche « Prochain événement bientôt annoncé ».</p>'}
+      </section>
+      <section class="rounded-3xl border border-sable-200 bg-white p-6 2xl:col-span-2" aria-labelledby="t-form-ev">
+        <h2 id="t-form-ev" class="mb-5 font-titre text-2xl font-semibold">${e ? 'Modifier l\'événement' : 'Ajouter un événement'}</h2>
+        <form data-form="evenement" class="space-y-4" novalidate>
+          ${champCsrf()}
+          ${champ({ nom: 'title', libelle: 'Titre', valeur: e?.title, attributs: 'maxlength="120"' })}
+          <div class="grid gap-4 sm:grid-cols-2">
+            ${champ({ nom: 'date', libelle: 'Date', type: 'date', valeur: e?.date, attributs: `min="${aujourdhuiISO()}"` })}
+            ${champ({ nom: 'time', libelle: 'Heure', type: 'time', valeur: e?.time })}
+          </div>
+          ${champ({ nom: 'location', libelle: 'Lieu', valeur: e?.location, attributs: 'maxlength="160" placeholder="Bâtiment, salle, ville"' })}
+          ${champ({ nom: 'type', libelle: 'Type', type: 'select', valeur: e?.type, options: TYPES_EVENEMENT })}
+          ${champ({ nom: 'description', libelle: 'Description', type: 'textarea', valeur: e?.description, attributs: 'rows="5" maxlength="3000"' })}
+          ${champ({ nom: 'imageUrl', libelle: 'Image (URL)', type: 'url', valeur: e?.imageUrl, requis: false, attributs: 'placeholder="https://…"' })}
+          ${champ({ nom: 'registrationUrl', libelle: 'Lien d\'inscription', type: 'url', valeur: e?.registrationUrl, requis: false, attributs: 'placeholder="https://… (HelloAsso, formulaire…)"', aide: 'Sans lien, le bouton « S\'inscrire » ouvre le formulaire de contact.' })}
+          ${boutonsFormulaire(!!e, 'Ajouter l\'événement')}
+        </form>
+      </section>
+    </div>`;
+}
+
+function adminArticles() {
+  const liste = getArticles();
+  const a = edition.article ? liste.find((x) => x.id === edition.article) : null;
+  return `
+    ${titreAdmin('Articles', 'Rédige ici les articles du journal. L\'aperçu se met à jour pendant que tu écris.')}
+    <section class="mb-8 rounded-3xl border border-sable-200 bg-white p-6">
+      <h2 class="mb-4 font-titre text-2xl font-semibold">Liste (${liste.length})</h2>
+      ${liste.length ? `
+        <div class="overflow-x-auto"><table class="tableau w-full min-w-[520px]">
+          <thead><tr><th scope="col">Titre</th><th scope="col">Date</th><th scope="col">Auteur</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>${liste.map((ar) => `<tr><td class="font-semibold">${escapeHTML(ar.title)}</td><td class="whitespace-nowrap">${escapeHTML(formatDate(ar.createdAt, { day: '2-digit', month: 'short', year: 'numeric' }))}</td><td>${escapeHTML(ar.author)}</td><td>${actionsLigne('article', ar.id)}</td></tr>`).join('')}</tbody>
+        </table></div>` : '<p class="text-encre-70">Aucun article publié pour le moment.</p>'}
+    </section>
+    <div class="grid gap-8 xl:grid-cols-2">
+      <section class="rounded-3xl border border-sable-200 bg-white p-6">
+        <h2 class="mb-5 font-titre text-2xl font-semibold">${a ? 'Modifier l\'article' : 'Nouvel article'}</h2>
+        <form data-form="article" class="space-y-4" novalidate>
+          ${champCsrf()}
+          ${champ({ nom: 'title', libelle: 'Titre', valeur: a?.title, attributs: 'maxlength="160" data-apercu="title"' })}
+          <div class="grid gap-4 sm:grid-cols-2">
+            ${champ({ nom: 'author', libelle: 'Auteur', valeur: a?.author, attributs: 'maxlength="80" data-apercu="author"' })}
+            ${champ({ nom: 'category', libelle: 'Catégorie', type: 'select', valeur: a?.category, options: CATEGORIES_ARTICLE })}
+          </div>
+          ${champ({ nom: 'imageUrl', libelle: 'Image (URL)', type: 'url', valeur: a?.imageUrl, requis: false, attributs: 'placeholder="https://…" data-apercu="imageUrl"' })}
+          ${champ({ nom: 'content', libelle: 'Contenu', type: 'textarea', valeur: a?.content, attributs: 'rows="12" maxlength="20000" data-apercu="content"', aide: 'Laisse une ligne vide entre deux paragraphes.' })}
+          ${boutonsFormulaire(!!a, 'Publier l\'article')}
+        </form>
+      </section>
+      <section class="rounded-3xl border border-sable-200 bg-white p-6" aria-live="polite">
+        <h2 class="mb-5 font-titre text-2xl font-semibold">Aperçu</h2>
+        <div id="apercu-article">${apercuArticle(a || {})}</div>
+      </section>
+    </div>`;
+}
+
+function apercuArticle(a) {
+  const paragraphes = String(a.content || '').split(/\n\s*\n/).filter((p) => p.trim());
+  return `
+    <article class="overflow-hidden rounded-2xl border border-sable-200">
+      ${a.imageUrl && validateURL(a.imageUrl) ? `<img src="${escapeHTML(a.imageUrl)}" alt="" referrerpolicy="no-referrer" class="h-48 w-full object-cover">` : '<div class="fond-motif h-24 bg-sable"></div>'}
+      <div class="p-6">
+        <h3 class="font-titre text-3xl font-semibold">${escapeHTML(a.title || 'Titre de l\'article')}</h3>
+        <p class="mt-1 text-sm text-encre-50">Par ${escapeHTML(a.author || '…')}</p>
+        <div class="texte-article mt-5 text-encre-70">${paragraphes.length ? paragraphes.map((p) => `<p>${escapeHTML(p)}</p>`).join('') : '<p class="italic">Le contenu apparaîtra ici.</p>'}</div>
+      </div>
+    </article>`;
+}
+
+function adminTemoignages() {
+  const liste = getTestimonials();
+  const t = edition.temoignage ? liste.find((x) => x.id === edition.temoignage) : null;
+  const optionsCmi = [{ valeur: '', libelle: '—' }, ...getFormations().map((f) => ({ valeur: f.id, libelle: f.sigle }))];
+  return `
+    ${titreAdmin('Témoignages alumni', 'Publie uniquement des témoignages réels, avec l\'accord écrit de la personne. La page Alumni montre 4 emplacements tant qu\'ils ne sont pas remplis.')}
+    <div class="grid gap-8 2xl:grid-cols-2">
+      <section class="rounded-3xl border border-sable-200 bg-white p-6">
+        <h2 class="mb-4 font-titre text-2xl font-semibold">Liste (${liste.length})</h2>
+        ${liste.length ? `<ul class="divide-y divide-sable">${liste.map((x) => `<li class="flex items-start justify-between gap-4 py-3"><span><span class="font-semibold">${escapeHTML(x.name)}</span><br><span class="text-sm text-encre-50">${escapeHTML(x.role)} · Promo ${escapeHTML(x.promo)}</span></span>${actionsLigne('temoignage', x.id)}</li>`).join('')}</ul>` : '<p class="text-encre-70">Aucun témoignage pour le moment.</p>'}
+      </section>
+      <section class="rounded-3xl border border-sable-200 bg-white p-6">
+        <h2 class="mb-5 font-titre text-2xl font-semibold">${t ? 'Modifier le témoignage' : 'Ajouter un témoignage'}</h2>
+        <form data-form="temoignage" class="space-y-4" novalidate>
+          ${champCsrf()}
+          <div class="grid gap-4 sm:grid-cols-2">
+            ${champ({ nom: 'name', libelle: 'Prénom et nom', valeur: t?.name, attributs: 'maxlength="80"' })}
+            ${champ({ nom: 'promo', libelle: 'Promotion', valeur: t?.promo, attributs: 'maxlength="4" inputmode="numeric" placeholder="2024"' })}
+          </div>
+          <div class="grid gap-4 sm:grid-cols-2">
+            ${champ({ nom: 'cmi', libelle: 'CMI', type: 'select', valeur: t?.cmi, options: optionsCmi, requis: false })}
+            ${champ({ nom: 'company', libelle: 'Entreprise', valeur: t?.company, requis: false, attributs: 'maxlength="100"' })}
+          </div>
+          ${champ({ nom: 'role', libelle: 'Poste', valeur: t?.role, attributs: 'maxlength="100"' })}
+          ${champ({ nom: 'quote', libelle: 'Citation', type: 'textarea', valeur: t?.quote, attributs: 'rows="4" maxlength="500"', aide: 'Une cinquantaine de mots, dans les mots de la personne.' })}
+          <div>
+            <label class="flex items-start gap-3"><input type="checkbox" name="consent" class="mt-1 h-4 w-4 accent-[#8E1B2C]" ${t?.consent ? 'checked' : ''}><span>J'ai l'accord écrit de cette personne pour publier son témoignage.</span></label>
+            <p class="erreur-champ" data-erreur="consent"></p>
+          </div>
+          ${boutonsFormulaire(!!t, 'Ajouter le témoignage')}
+        </form>
+      </section>
+    </div>`;
+}
+
+function adminFormations() {
+  const liste = getFormations();
+  const f = liste.find((x) => x.id === edition.formation) || liste[0];
+  return `
+    ${titreAdmin('Fiches CMI', 'Complète ici les fiches des trois CMI. Une fiche sans description affiche « Présentation à venir ».')}
+    <div class="mb-6 flex flex-wrap gap-2">
+      ${liste.map((x) => `<button type="button" data-action="choisir-formation" data-id="${escapeHTML(x.id)}" aria-pressed="${x.id === f.id}" class="btn rounded-full border-2 px-4 py-2 font-semibold ${x.id === f.id ? 'border-bordeaux bg-bordeaux text-papier' : 'border-sable-300 bg-white'}">${escapeHTML(x.sigle)}${x.description ? '' : ' <span class="text-xs">(à compléter)</span>'}</button>`).join('')}
+    </div>
+    <section class="max-w-3xl rounded-3xl border border-sable-200 bg-white p-6">
+      <form data-form="formation" data-id="${escapeHTML(f.id)}" class="space-y-4" novalidate>
+        ${champCsrf()}
+        ${champ({ nom: 'intitule', libelle: 'Intitulé complet', valeur: f.intitule, requis: false, attributs: 'maxlength="120"' })}
+        ${champ({ nom: 'description', libelle: 'Description (environ 80 mots)', type: 'textarea', valeur: f.description, requis: false, attributs: 'rows="6" maxlength="1500"' })}
+        ${champ({ nom: 'debouches', libelle: 'Débouchés (un par ligne)', type: 'textarea', valeur: (f.debouches || []).join('\n'), requis: false, attributs: 'rows="4"' })}
+        ${champ({ nom: 'lien', libelle: 'Lien vers la fiche officielle', type: 'url', valeur: f.lien, requis: false, attributs: 'placeholder="https://…"' })}
+        <button type="submit" class="btn rounded-full bg-bordeaux px-6 py-3 font-semibold text-papier hover:bg-bordeaux-600">Enregistrer la fiche ${escapeHTML(f.sigle)}</button>
+      </form>
+    </section>`;
+}
+
+function adminBureau() {
+  const optionsCmi = [{ valeur: '', libelle: '—' }, ...getFormations().map((f) => ({ valeur: f.id, libelle: f.sigle }))];
+  return `
+    ${titreAdmin('Bureau', 'Mets à jour le bureau après chaque assemblée générale. Ne publie que des personnes qui ont donné leur accord, et jamais de téléphone ni d\'adresse personnelle.')}
+    <div class="grid gap-6 xl:grid-cols-2">
+      ${getBureau().map((m) => `
+        <section class="rounded-3xl border border-sable-200 bg-white p-6">
+          <form data-form="membre" data-id="${escapeHTML(m.id)}" class="space-y-4" novalidate>
+            ${champCsrf()}
+            <div class="grid gap-4 sm:grid-cols-2">
+              ${champ({ nom: 'fonction', libelle: 'Fonction', valeur: m.fonction, attributs: 'maxlength="80"', idChamp: 'f-fonction-' + m.id })}
+              ${champ({ nom: 'nom', libelle: 'Prénom et nom', valeur: m.nom, attributs: 'maxlength="80"', idChamp: 'f-nom-' + m.id })}
+            </div>
+            ${champ({ nom: 'cmi', libelle: 'CMI', type: 'select', valeur: m.cmi, options: optionsCmi, requis: false, idChamp: 'f-cmi-' + m.id })}
+            ${champ({ nom: 'role', libelle: 'Rôle en une phrase', type: 'textarea', valeur: m.role, requis: false, attributs: 'rows="2" maxlength="200"', idChamp: 'f-role-' + m.id })}
+            <label class="flex items-center gap-3"><input type="checkbox" name="vss" class="h-4 w-4 accent-[#2F5D4E]" ${m.vss ? 'checked' : ''}> Référent·e VSS</label>
+            <button type="submit" class="btn rounded-full bg-bordeaux px-5 py-2.5 font-semibold text-papier hover:bg-bordeaux-600">Enregistrer</button>
+          </form>
+        </section>`).join('')}
+    </div>`;
+}
+
+function carteCompteur(libelle, valeur, icone, detail = '') {
+  return `
+    <div class="rounded-3xl border border-sable-200 bg-white p-6">
+      <div class="flex items-center justify-between"><p class="text-encre-70">${libelle}</p><i class="fa-solid ${icone} text-terre" aria-hidden="true"></i></div>
+      <p class="mt-2 font-titre text-5xl font-semibold">${escapeHTML(valeur)}</p>
+      ${detail ? `<p class="mt-1 text-sm text-encre-50">${detail}</p>` : ''}
+    </div>`;
+}
+
+function adminNewsletter() {
+  const abonnes = getSubscribers().slice().sort((a, b) => b.date.localeCompare(a.date));
+  const stats = getStats();
+  return `
+    ${titreAdmin('Newsletter', 'Les inscriptions faites sur le site. Exporte la liste pour l\'importer dans ton outil d\'envoi.')}
+    <div class="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-3">
+      ${carteCompteur('Abonnés au total', stats.totalSubscribers, 'fa-users')}
+      ${carteCompteur('Inscriptions ce mois-ci', stats.subscribersThisMonth, 'fa-calendar-plus')}
+    </div>
+    <section class="rounded-3xl border border-sable-200 bg-white p-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h2 class="font-titre text-2xl font-semibold">Abonnés</h2>
+        <button type="button" data-action="exporter-csv" class="btn inline-flex items-center gap-2 rounded-full bg-encre px-5 py-2.5 font-semibold text-papier hover:bg-bordeaux" ${abonnes.length ? '' : 'disabled'}><i class="fa-solid fa-file-csv" aria-hidden="true"></i> Exporter CSV</button>
+      </div>
+      ${abonnes.length ? `
+        <div class="overflow-x-auto"><table class="tableau w-full min-w-[420px]">
+          <thead><tr><th scope="col">E-mail</th><th scope="col">Inscription</th><th scope="col"><span class="sr-only">Actions</span></th></tr></thead>
+          <tbody>${abonnes.map((a) => `<tr><td>${escapeHTML(a.email)}</td><td>${escapeHTML(formatDate(a.date, { day: '2-digit', month: 'short', year: 'numeric' }))}</td><td><button type="button" data-action="supprimer-abonne" data-email="${escapeHTML(a.email)}" class="grid h-9 w-9 place-items-center rounded-lg text-bordeaux hover:bg-bordeaux-50" aria-label="Retirer ${escapeHTML(a.email)}"><i class="fa-solid fa-user-minus" aria-hidden="true"></i></button></td></tr>`).join('')}</tbody>
+        </table></div>` : '<p class="text-encre-70">Aucun abonné pour le moment.</p>'}
+    </section>`;
+}
+
+function adminMessages() {
+  const messages = getMessages();
+  return `
+    ${titreAdmin('Messages', 'Les messages envoyés depuis le formulaire de contact.')}
+    <div class="space-y-4">
+      ${messages.length ? messages.map((m) => `
+        <article class="rounded-3xl border ${m.lu ? 'border-sable-200' : 'border-terre'} bg-white p-6">
+          <div class="flex flex-wrap items-start justify-between gap-3">
+            <div>
+              <p class="font-semibold">${escapeHTML(m.nom)} <span class="font-normal text-encre-50">· ${escapeHTML(m.email)}</span></p>
+              <p class="text-sm text-encre-50">${escapeHTML(m.sujet)} · ${escapeHTML(formatDate(m.date, { day: 'numeric', month: 'long', year: 'numeric', hour: '2-digit', minute: '2-digit' }))}</p>
+            </div>
+            <div class="flex gap-1">
+              ${m.lu ? '' : `<button type="button" data-action="marquer-lu" data-id="${escapeHTML(m.id)}" class="rounded-lg px-3 py-1.5 text-sm font-semibold hover:bg-sable">Marquer comme lu</button>`}
+              <button type="button" data-action="supprimer-message" data-id="${escapeHTML(m.id)}" class="grid h-9 w-9 place-items-center rounded-lg text-bordeaux hover:bg-bordeaux-50" aria-label="Supprimer le message"><i class="fa-solid fa-trash" aria-hidden="true"></i></button>
+            </div>
+          </div>
+          <p class="mt-4 whitespace-pre-line text-encre-70">${escapeHTML(m.message)}</p>
+        </article>`).join('') : '<p class="rounded-3xl border border-sable-200 bg-white p-6 text-encre-70">Aucun message reçu.</p>'}
+    </div>`;
+}
+
+function adminStatistiques() {
+  const s = getStats();
+  return `
+    ${titreAdmin('Statistiques')}
+    <div class="mb-8 grid gap-5 sm:grid-cols-2 xl:grid-cols-4">
+      ${carteCompteur('Événements', s.totalEvents, 'fa-calendar-days', `${s.upcomingEvents} à venir`)}
+      ${carteCompteur('Articles', s.totalArticles, 'fa-newspaper')}
+      ${carteCompteur('Abonnés', s.totalSubscribers, 'fa-envelope-open-text', `${s.subscribersThisMonth} ce mois-ci`)}
+      ${carteCompteur('Messages', s.totalMessages, 'fa-inbox', `${s.unreadMessages} non lu${s.unreadMessages > 1 ? 's' : ''}`)}
+    </div>
+    <div class="grid gap-8 xl:grid-cols-2">
+      <section class="rounded-3xl border border-sable-200 bg-white p-6"><h2 class="mb-4 font-titre text-2xl font-semibold">Inscriptions à la newsletter (6 derniers mois)</h2><div class="relative h-72"><canvas id="graphique-newsletter" data-graphique role="img" aria-label="Graphique en barres des inscriptions par mois"></canvas></div></section>
+      <section class="rounded-3xl border border-sable-200 bg-white p-6"><h2 class="mb-4 font-titre text-2xl font-semibold">Types d'événements</h2><div class="relative h-72"><canvas id="graphique-types" data-graphique role="img" aria-label="Répartition des événements par type"></canvas></div></section>
+    </div>`;
+}
+
+let rechercheRgpd = '';
+function resultatRgpd(d) {
+  const total = d.newsletter.length + d.messages.length;
+  if (!total) return `<p class="mt-4 rounded-2xl bg-papier p-4 text-encre-70">Aucune donnée trouvée pour ${escapeHTML(d.email)}.</p>`;
+  return `
+    <div class="mt-4 rounded-2xl bg-papier p-5">
+      <p class="font-semibold">${escapeHTML(d.email)}</p>
+      <ul class="mt-2 list-disc pl-5 text-encre-70">
+        <li>Lettre d'information : ${d.newsletter.length ? 'inscrite depuis le ' + escapeHTML(formatDate(d.newsletter[0].date, { day: 'numeric', month: 'long', year: 'numeric' })) : 'non inscrite'}</li>
+        <li>Messages de contact : ${d.messages.length}</li>
+      </ul>
+      <div class="mt-4 flex flex-wrap gap-3">
+        <button type="button" data-action="rgpd-exporter" class="btn rounded-full border-2 border-encre px-5 py-2 font-semibold hover:bg-encre hover:text-papier"><i class="fa-solid fa-download" aria-hidden="true"></i> Copie des données (JSON)</button>
+        <button type="button" data-action="rgpd-effacer" class="btn rounded-full bg-bordeaux px-5 py-2 font-semibold text-papier hover:bg-bordeaux-600"><i class="fa-solid fa-eraser" aria-hidden="true"></i> Tout effacer</button>
+      </div>
+    </div>`;
+}
+
+function telechargerJSON(nom, objet) {
+  const blob = new Blob([JSON.stringify(objet, null, 2)], { type: 'application/json' });
+  const lien = document.createElement('a');
+  lien.href = URL.createObjectURL(blob);
+  lien.download = nom;
+  document.body.appendChild(lien); lien.click();
+  setTimeout(() => { URL.revokeObjectURL(lien.href); lien.remove(); }, 500);
+}
+
+function adminParametres() {
+  const identifiants = getData(CLES.credentials);
+  return `
+    ${titreAdmin('Paramètres')}
+    <div class="grid gap-8 xl:grid-cols-2">
+      <section class="rounded-3xl border border-sable-200 bg-white p-6">
+        <h2 class="mb-2 font-titre text-2xl font-semibold">Changer le mot de passe</h2>
+        <p class="mb-5 text-sm text-encre-50">${identifiants.updatedAt ? 'Dernière modification : ' + escapeHTML(formatDate(identifiants.updatedAt, { day: 'numeric', month: 'long', year: 'numeric' })) : 'Le mot de passe par défaut est toujours actif.'}</p>
+        <form data-form="mot-de-passe" class="space-y-4" novalidate>
+          ${champCsrf()}
+          ${champ({ nom: 'ancien', libelle: 'Mot de passe actuel', type: 'password', attributs: 'autocomplete="current-password"' })}
+          ${champ({ nom: 'nouveau', libelle: 'Nouveau mot de passe', type: 'password', attributs: 'autocomplete="new-password"', aide: 'Au moins 8 caractères, dont une majuscule et un chiffre.' })}
+          ${champ({ nom: 'confirmation', libelle: 'Confirmation', type: 'password', attributs: 'autocomplete="new-password"' })}
+          <button type="submit" class="btn rounded-full bg-bordeaux px-6 py-3 font-semibold text-papier hover:bg-bordeaux-600">Mettre à jour</button>
+        </form>
+      </section>
+      <section class="rounded-3xl border border-sable-200 bg-white p-6">
+        <h2 class="mb-2 font-titre text-2xl font-semibold">Sauvegarde</h2>
+        <p class="mb-5 text-encre-70">Les contenus sont enregistrés dans ce navigateur uniquement. Télécharge régulièrement une sauvegarde : vider le cache du navigateur efface tout.</p>
+        <button type="button" data-action="sauvegarde-json" class="btn inline-flex items-center gap-2 rounded-full bg-encre px-5 py-2.5 font-semibold text-papier hover:bg-bordeaux"><i class="fa-solid fa-download" aria-hidden="true"></i> Télécharger une sauvegarde</button>
+        <p class="mt-6 text-sm text-encre-50">Session : déconnexion automatique après 30 minutes d'inactivité.</p>
+      </section>
+      <section class="rounded-3xl border border-sable-200 bg-white p-6 xl:col-span-2">
+        <h2 class="mb-2 font-titre text-2xl font-semibold">Demandes RGPD</h2>
+        <p class="mb-5 max-w-3xl text-encre-70">Quand une personne demande à consulter ou à effacer ses données, recherche son adresse e-mail : tu peux lui envoyer une copie de ce que l'association détient, puis tout effacer. La réponse doit partir sous un mois.</p>
+        <form data-form="rgpd" class="flex flex-col gap-3 sm:flex-row sm:items-start" novalidate>
+          ${champCsrf()}
+          <div class="flex-1"><label for="rgpd-email" class="sr-only">Adresse e-mail</label><input id="rgpd-email" name="email" type="email" class="champ" placeholder="adresse@exemple.fr" value="${escapeHTML(rechercheRgpd)}"><p class="erreur-champ" data-erreur="email"></p></div>
+          <button type="submit" class="btn rounded-full bg-encre px-5 py-3 font-semibold text-papier hover:bg-bordeaux">Rechercher</button>
+        </form>
+        ${rechercheRgpd ? resultatRgpd(donneesPersonne(rechercheRgpd)) : ''}
+        <p class="mt-5 text-sm text-encre-50">Les messages de contact sont supprimés automatiquement après ${ASSO.conservationMessagesMois} mois.</p>
+      </section>
+    </div>`;
+}
+
+/* ======================================================================
+   13. MODALES
+   ====================================================================== */
+let elementAvantModale = null;
+
+function ouvrirModale(contenuHTML, { titreId = 'titre-modale', large = false } = {}) {
+  elementAvantModale = document.activeElement;
+  const racine = document.getElementById('modale-racine');
+  racine.innerHTML = `
+    <div class="modale-fond fixed inset-0 z-[250] flex items-center justify-center p-4" data-action="fermer-modale-fond">
+      <div class="modale-boite w-full ${large ? 'max-w-3xl' : 'max-w-md'} overflow-y-auto rounded-[2rem] bg-papier p-7 shadow-2xl md:p-9" role="dialog" aria-modal="true" aria-labelledby="${titreId}">
+        ${contenuHTML}
+      </div>
+    </div>`;
+  document.body.style.overflow = 'hidden';
+  const premier = racine.querySelector('input, button, a, textarea, select');
+  if (premier) premier.focus();
+}
+
+function fermerModale() {
+  document.getElementById('modale-racine').innerHTML = '';
+  document.body.style.overflow = '';
+  if (elementAvantModale && document.contains(elementAvantModale)) elementAvantModale.focus();
+}
+
+function ouvrirConnexion() {
+  if (checkSession()) { location.hash = '#admin/evenements'; return; }
+  ouvrirModale(`
+    <div class="mb-6 flex items-start justify-between gap-4">
+      <div>
+        <h2 id="titre-modale" class="font-titre text-3xl font-semibold">Espace bureau</h2>
+        <p class="mt-1 text-encre-70">Réservé aux membres du bureau.</p>
+      </div>
+      <button type="button" data-action="fermer-modale" class="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-sable" aria-label="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button>
+    </div>
+    <form data-form="connexion" class="space-y-4" novalidate>
+      <div><label for="login-id" class="etiquette">Identifiant</label><input id="login-id" name="identifiant" type="text" autocomplete="username" maxlength="60" class="champ" required></div>
+      <div><label for="login-mdp" class="etiquette">Mot de passe</label><input id="login-mdp" name="motdepasse" type="password" autocomplete="current-password" maxlength="128" class="champ" required></div>
+      <p class="erreur-champ" data-erreur="connexion" role="alert"></p>
+      <button type="submit" class="btn w-full rounded-full bg-bordeaux px-6 py-3 font-semibold text-papier hover:bg-bordeaux-600">Se connecter</button>
+      <button type="button" data-action="mdp-oublie" class="w-full text-center text-sm font-semibold text-encre-70 underline decoration-terre underline-offset-4">Mot de passe oublié ?</button>
+    </form>`);
+}
+
+function ouvrirArticle(id) {
+  const a = getArticles().find((x) => x.id === id);
+  if (!a) return;
+  const paragraphes = a.content.split(/\n\s*\n/).filter((p) => p.trim());
+  ouvrirModale(`
+    <div class="mb-4 flex justify-end"><button type="button" data-action="fermer-modale" class="grid h-10 w-10 place-items-center rounded-full hover:bg-sable" aria-label="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    <div class="-mx-7 mb-6 overflow-hidden md:-mx-9">${visuelArticle(a, 'h-56')}</div>
+    <p class="text-sm text-encre-50"><span class="font-semibold text-terre">${escapeHTML(a.category)}</span> · ${escapeHTML(formatDate(a.createdAt))} · Par ${escapeHTML(a.author)}</p>
+    <h2 id="titre-modale" class="mt-2 font-titre text-4xl font-semibold leading-tight">${escapeHTML(a.title)}</h2>
+    <div class="texte-article mt-6 text-lg text-encre-70">${paragraphes.map((p) => `<p>${escapeHTML(p)}</p>`).join('')}</div>`, { large: true });
+}
+
+function ouvrirLegal(type) {
+  const presidence = getBureau().find((m) => m.id === 'presidence');
+  const email = escapeHTML(CONFIG.emailContact);
+  const contenus = {
+    mentions: {
+      titre: 'Mentions légales',
+      texte: `
+        <h3 class="mb-2 mt-2 font-semibold text-encre">Éditeur du site</h3>
+        <p>${escapeHTML(ASSO.nom)}, association régie par la loi du 1er juillet 1901, enregistrée sous le numéro RNA ${escapeHTML(ASSO.rna)}.<br>
+        Siège : ${escapeHTML(ASSO.siege)}.<br>Contact : <a class="underline" href="mailto:${email}">${email}</a></p>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Directrice de la publication</h3>
+        <p>${presidence ? escapeHTML(presidence.nom) + ', ' : ''}présidente de l'association.</p>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Hébergement</h3>
+        <p>Version locale de démonstration. Le nom, l'adresse et le téléphone de l'hébergeur seront indiqués ici lors de la mise en ligne.</p>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Propriété intellectuelle</h3>
+        <p>Les textes et le logo de l'association appartiennent à ${escapeHTML(ASSO.nom)}. Le logo de l'Université Paris Nanterre est la propriété de l'université.</p>`
+    },
+    confidentialite: {
+      titre: 'Politique de confidentialité',
+      texte: `
+        <p>Nous collectons le moins de données possible, uniquement pour faire vivre l'association. Voici ce que nous en faisons.</p>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Qui est responsable de tes données ?</h3>
+        <p>${escapeHTML(ASSO.nom)} (RNA ${escapeHTML(ASSO.rna)}), ${escapeHTML(ASSO.siege)}, représentée par sa présidente. Contact : <a class="underline" href="mailto:${email}">${email}</a>.</p>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Quelles données, pour quoi faire ?</h3>
+        <ul class="mb-4 list-disc space-y-2 pl-5">
+          <li><strong>Lettre d'information</strong> : ton adresse e-mail, pour t'envoyer la lettre. Base légale : ton consentement. Conservée jusqu'à ta désinscription.</li>
+          <li><strong>Formulaire de contact</strong> : ton nom, ton e-mail et ton message, pour te répondre. Base légale : l'intérêt légitime de l'association à répondre aux demandes. Supprimés au plus tard ${ASSO.conservationMessagesMois} mois après notre dernier échange.</li>
+          <li><strong>Témoignages d'alumni et membres du bureau</strong> : prénom, nom, fonction, parcours. Publiés uniquement avec l'accord de la personne, qui peut le retirer à tout moment.</li>
+        </ul>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Qui y a accès ?</h3>
+        <p>Uniquement les membres du bureau. Tes données ne sont ni vendues, ni louées, ni utilisées à des fins publicitaires. Lors de la mise en ligne, l'hébergeur du site et l'outil d'envoi de la lettre seront indiqués ici, avec le lieu de stockage des données.</p>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Tes droits</h3>
+        <p>Tu peux à tout moment accéder à tes données, les faire rectifier ou effacer, t'opposer à leur traitement, en limiter l'usage, les récupérer, ou retirer ton consentement. Écris-nous à <a class="underline" href="mailto:${email}">${email}</a> : nous répondons dans un délai d'un mois au plus. Si tu estimes que tes droits ne sont pas respectés, tu peux adresser une réclamation à la CNIL (<a class="underline" href="https://www.cnil.fr" target="_blank" rel="noopener noreferrer">cnil.fr</a>).</p>
+        <h3 class="mb-2 mt-5 font-semibold text-encre">Cookies</h3>
+        <p>Ce site n'utilise ni cookie publicitaire, ni outil de mesure d'audience. Il enregistre seulement dans ton navigateur les informations nécessaires à son fonctionnement (par exemple la session de l'espace bureau), ce qui ne nécessite pas de consentement.</p>`
+    }
+  };
+  const c = contenus[type];
+  if (!c) return;
+  ouvrirModale(`
+    <div class="mb-5 flex items-start justify-between gap-4"><h2 id="titre-modale" class="font-titre text-3xl font-semibold">${c.titre}</h2><button type="button" data-action="fermer-modale" class="grid h-10 w-10 shrink-0 place-items-center rounded-full hover:bg-sable" aria-label="Fermer"><i class="fa-solid fa-xmark" aria-hidden="true"></i></button></div>
+    <div class="texte-article text-encre-70">${c.texte}</div>`, { large: true });
+}
+
+/* ======================================================================
+   14. ROUTEUR (hash routing)
+   ====================================================================== */
+const ROUTES = {
+  accueil: renderHome,
+  manifeste: renderManifeste,
+  formations: renderFormations,
+  evenements: renderEvents,
+  articles: renderArticles,
+  alumni: renderAlumni,
+  documents: renderDocuments,
+  contact: renderContact
+};
+
+function routeCourante() {
+  const brut = decodeURIComponent(location.hash.replace(/^#/, '')) || 'accueil';
+  const [vue, sousVue] = brut.split('/');
+  return { vue, sousVue };
+}
+
+let premierRendu = true;
+function router() {
+  const { vue, sousVue } = routeCourante();
+  const app = document.getElementById('app');
+  const estAdmin = vue === 'admin';
+
+  if (estAdmin && !checkSession()) {
+    history.replaceState(null, '', '#accueil');
+    afficherVue(renderHome, false);
+    ouvrirConnexion();
+    return;
+  }
+  if (!estAdmin && !ROUTES[vue]) {
+    history.replaceState(null, '', '#accueil');
+  }
+  const rendu = estAdmin ? () => renderAdmin(sousVue) : (ROUTES[vue] || renderHome);
+  afficherVue(rendu, estAdmin);
+}
+
+function afficherVue(fonctionRendu, estAdmin) {
+  const app = document.getElementById('app');
+  const executer = () => {
+    try {
+      app.innerHTML = fonctionRendu();
+    } catch (e) {
+      console.error(e);
+      app.innerHTML = '<p class="mx-auto max-w-xl px-5 py-24 text-center">Une erreur est survenue lors de l\'affichage. Recharge la page.</p>';
+    }
+    document.getElementById('entete-public').hidden = estAdmin;
+    document.getElementById('pied-public').hidden = estAdmin;
+    mettreAJourMenu();
+    if (!premierRendu) window.scrollTo(0, 0);
+    app.classList.remove('vue-sortie');
+    if (window.AOS) AOS.refreshHard();
+    if (estAdmin && routeCourante().sousVue === 'statistiques') renderCharts();
+    premierRendu = false;
+  };
+  if (premierRendu) { executer(); return; }
+  app.classList.add('vue-sortie');
+  setTimeout(executer, 160);
+}
+
+function mettreAJourMenu() {
+  const { vue } = routeCourante();
+  document.querySelectorAll('#menu-principal a, #menu-mobile a').forEach((lien) => {
+    if (lien.getAttribute('href') === '#' + vue) lien.setAttribute('aria-current', 'page');
+    else lien.removeAttribute('aria-current');
+  });
+  basculerMenuMobile(false);
+}
+
+function basculerMenuMobile(ouvrir) {
+  const bouton = document.getElementById('bouton-menu');
+  document.getElementById('menu-mobile').classList.toggle('hidden', !ouvrir);
+  bouton.setAttribute('aria-expanded', String(ouvrir));
+  bouton.setAttribute('aria-label', ouvrir ? 'Fermer le menu' : 'Ouvrir le menu');
+  bouton.innerHTML = `<i class="fa-solid ${ouvrir ? 'fa-xmark' : 'fa-bars'} text-lg" aria-hidden="true"></i>`;
+}
+
+/* ======================================================================
+   15. FORMULAIRES (gestion par délégation)
+   ====================================================================== */
+function afficherErreurs(formulaire, erreurs = {}) {
+  formulaire.querySelectorAll('[data-erreur]').forEach((el) => { el.textContent = ''; });
+  formulaire.querySelectorAll('[aria-invalid]').forEach((el) => el.removeAttribute('aria-invalid'));
+  let premier = null;
+  Object.entries(erreurs).forEach(([nom, message]) => {
+    const zone = formulaire.querySelector(`[data-erreur="${nom}"]`);
+    if (zone) zone.textContent = message;
+    const controle = formulaire.querySelector(`[name="${nom}"]`);
+    if (controle) {
+      controle.setAttribute('aria-invalid', 'true');
+      if (!premier) premier = controle;
+    }
+  });
+  if (premier) premier.focus();
+  if (erreurs.general) showNotification(erreurs.general, 'error');
+}
+
+function lireFormulaire(formulaire) {
+  const donnees = {};
+  new FormData(formulaire).forEach((valeur, cle) => { donnees[cle] = valeur; });
+  formulaire.querySelectorAll('input[type="checkbox"]').forEach((c) => { donnees[c.name] = c.checked; });
+  return donnees;
+}
+
+/** Vérifie la session et le jeton CSRF avant toute action sensible. */
+function garde(formulaire) {
+  if (!checkSession()) { logout('Ta session a expiré. Reconnecte-toi.'); return false; }
+  if (!verifierCsrf(formulaire)) { showNotification('Jeton de sécurité invalide. Recharge la page.', 'error'); return false; }
+  return true;
+}
+
+const GESTIONNAIRES_FORMULAIRES = {
+  async connexion(formulaire) {
+    const d = lireFormulaire(formulaire);
+    const zone = formulaire.querySelector('[data-erreur="connexion"]');
+    const bouton = formulaire.querySelector('button[type="submit"]');
+    bouton.disabled = true;
+    try {
+      const resultat = await login(d.identifiant, d.motdepasse);
+      if (!resultat.ok) {
+        zone.textContent = resultat.message;
+        formulaire.querySelector('#login-mdp').value = '';
+        return;
+      }
+      fermerModale();
+      showNotification('Connexion réussie. Bienvenue !');
+      location.hash = '#admin/evenements';
+    } catch (e) {
+      zone.textContent = e.message || 'Connexion impossible.';
+    } finally {
+      bouton.disabled = false;
+    }
+  },
+
+  newsletter(formulaire) {
+    const d = lireFormulaire(formulaire);
+    const r = subscribeNewsletter(d.email, d.consent);
+    const zone = formulaire.querySelector('[data-erreur="newsletter"]');
+    if (!r.ok) { zone.textContent = r.message; return; }
+    zone.textContent = '';
+    formulaire.reset();
+    showNotification(r.message);
+  },
+
+  contact(formulaire) {
+    const r = addContactMessage(lireFormulaire(formulaire));
+    if (!r.ok) {
+      afficherErreurs(formulaire, r.erreurs);
+      if (!formulaire.querySelector('[data-erreur]')) showNotification(Object.values(r.erreurs || {})[0] || 'Message incomplet.', 'error');
+      return;
+    }
+    afficherErreurs(formulaire, {});
+    formulaire.reset();
+    showNotification('Merci ! Ton message a bien été transmis au bureau.');
+  },
+
+  evenement(formulaire) {
+    if (!garde(formulaire)) return;
+    const d = lireFormulaire(formulaire);
+    const r = edition.evenement ? updateEvent(edition.evenement, d) : addEvent(d);
+    if (!r.ok) { afficherErreurs(formulaire, r.erreurs); return; }
+    showNotification(edition.evenement ? 'Événement mis à jour.' : 'Événement ajouté.');
+    edition.evenement = null;
+    router();
+  },
+
+  article(formulaire) {
+    if (!garde(formulaire)) return;
+    const d = lireFormulaire(formulaire);
+    const r = edition.article ? updateArticle(edition.article, d) : addArticle(d);
+    if (!r.ok) { afficherErreurs(formulaire, r.erreurs); return; }
+    showNotification(edition.article ? 'Article mis à jour.' : 'Article publié.');
+    edition.article = null;
+    router();
+  },
+
+  temoignage(formulaire) {
+    if (!garde(formulaire)) return;
+    const d = lireFormulaire(formulaire);
+    const r = edition.temoignage ? updateTestimonial(edition.temoignage, d) : addTestimonial(d);
+    if (!r.ok) { afficherErreurs(formulaire, r.erreurs); return; }
+    showNotification(edition.temoignage ? 'Témoignage mis à jour.' : 'Témoignage ajouté.');
+    edition.temoignage = null;
+    router();
+  },
+
+  formation(formulaire) {
+    if (!garde(formulaire)) return;
+    const r = updateFormation(formulaire.dataset.id, lireFormulaire(formulaire));
+    if (!r.ok) { afficherErreurs(formulaire, r.erreurs); return; }
+    showNotification('Fiche enregistrée.');
+    edition.formation = formulaire.dataset.id;
+    router();
+  },
+
+  membre(formulaire) {
+    if (!garde(formulaire)) return;
+    const r = updateMembre(formulaire.dataset.id, lireFormulaire(formulaire));
+    if (!r.ok) { afficherErreurs(formulaire, r.erreurs); return; }
+    showNotification('Bureau mis à jour.');
+    router();
+  },
+
+  rgpd(formulaire) {
+    if (!garde(formulaire)) return;
+    const email = nettoyerTexte(lireFormulaire(formulaire).email, 120).toLowerCase();
+    if (!validateEmail(email)) { afficherErreurs(formulaire, { email: 'Indique une adresse e-mail valide.' }); return; }
+    rechercheRgpd = email;
+    router();
+  },
+
+  async 'mot-de-passe'(formulaire) {
+    if (!garde(formulaire)) return;
+    const d = lireFormulaire(formulaire);
+    try {
+      const r = await updatePassword(d.ancien, d.nouveau, d.confirmation);
+      if (!r.ok) { afficherErreurs(formulaire, { [r.champ]: r.message }); return; }
+      formulaire.reset();
+      showNotification('Mot de passe mis à jour.');
+      router();
+    } catch (e) {
+      showNotification(e.message, 'error');
+    }
+  }
+};
+
+/* ======================================================================
+   16. ACTIONS (boutons, par délégation)
+   ====================================================================== */
+const ACTIONS = {
+  'ouvrir-connexion': () => ouvrirConnexion(),
+  'fermer-modale': () => fermerModale(),
+  'fermer-modale-fond': (el, evt) => { if (evt.target === el) fermerModale(); },
+  'mdp-oublie': () => showNotification('Demande à la présidence de l\'association de réinitialiser l\'accès.', 'info'),
+  'deconnexion': () => { logout(); showNotification('Tu es déconnecté·e.', 'info'); },
+  'lire-article': (el) => ouvrirArticle(el.dataset.id),
+  'ouvrir-legal': (el) => ouvrirLegal(el.dataset.legal),
+  'filtrer-evenements': (el) => { filtreEvenement = el.dataset.type; document.getElementById('app').innerHTML = renderEvents(); if (window.AOS) AOS.refreshHard(); },
+  'annuler-edition': () => { edition = { ...edition, evenement: null, article: null, temoignage: null }; router(); },
+
+  'modifier-evenement': (el) => { edition.evenement = el.dataset.id; router(); },
+  'supprimer-evenement': (el) => { if (checkSession() && confirm('Supprimer cet événement ? Cette action est définitive.')) { deleteEvent(el.dataset.id); showNotification('Événement supprimé.'); router(); } },
+  'modifier-article': (el) => { edition.article = el.dataset.id; router(); },
+  'supprimer-article': (el) => { if (checkSession() && confirm('Supprimer cet article ? Cette action est définitive.')) { deleteArticle(el.dataset.id); showNotification('Article supprimé.'); router(); } },
+  'modifier-temoignage': (el) => { edition.temoignage = el.dataset.id; router(); },
+  'supprimer-temoignage': (el) => { if (checkSession() && confirm('Supprimer ce témoignage ?')) { deleteTestimonial(el.dataset.id); showNotification('Témoignage supprimé.'); router(); } },
+  'choisir-formation': (el) => { edition.formation = el.dataset.id; router(); },
+
+  'exporter-csv': () => { if (checkSession()) exportToCSV(); },
+  'supprimer-abonne': (el) => { if (checkSession() && confirm(`Retirer ${el.dataset.email} de la liste ?`)) { deleteSubscriber(el.dataset.email); router(); } },
+  'marquer-lu': (el) => {
+    if (!checkSession()) return;
+    const liste = getData(CLES.messages, []);
+    const m = liste.find((x) => x.id === el.dataset.id);
+    if (m) { m.lu = true; setData(CLES.messages, liste); router(); }
+  },
+  'supprimer-message': (el) => { if (checkSession() && confirm('Supprimer ce message ?')) { setData(CLES.messages, getData(CLES.messages, []).filter((m) => m.id !== el.dataset.id)); router(); } },
+  'rgpd-exporter': () => {
+    if (!checkSession() || !rechercheRgpd) return;
+    telechargerJSON(`donnees-${rechercheRgpd.replace(/[^a-z0-9]+/gi, '-')}.json`, { responsable: ASSO.nom, exportedAt: new Date().toISOString(), ...donneesPersonne(rechercheRgpd) });
+  },
+  'rgpd-effacer': () => {
+    if (!checkSession() || !rechercheRgpd) return;
+    if (!confirm(`Effacer définitivement toutes les données liées à ${rechercheRgpd} ?`)) return;
+    effacerPersonne(rechercheRgpd);
+    showNotification('Données effacées. Pense à confirmer la suppression à la personne.');
+    rechercheRgpd = '';
+    router();
+  },
+  'sauvegarde-json': () => {
+    if (!checkSession()) return;
+    const sauvegarde = {};
+    [CLES.events, CLES.articles, CLES.testimonials, CLES.formations, CLES.bureau, CLES.subscribers, CLES.messages].forEach((cle) => { sauvegarde[cle] = getData(cle, []); });
+    const blob = new Blob([JSON.stringify({ exportedAt: new Date().toISOString(), data: sauvegarde }, null, 2)], { type: 'application/json' });
+    const lien = document.createElement('a');
+    lien.href = URL.createObjectURL(blob);
+    lien.download = `sauvegarde-association-cmi-${aujourdhuiISO()}.json`;
+    document.body.appendChild(lien); lien.click();
+    setTimeout(() => { URL.revokeObjectURL(lien.href); lien.remove(); }, 500);
+  }
+};
+
+/* ======================================================================
+   17. INITIALISATION
+   ====================================================================== */
+function brancherEcouteurs() {
+  // Clics : un seul écouteur pour toute la page
+  document.addEventListener('click', (evt) => {
+    const declencheur = evt.target.closest('[data-action]');
+    if (declencheur && ACTIONS[declencheur.dataset.action]) {
+      ACTIONS[declencheur.dataset.action](declencheur, evt);
+      return;
+    }
+    const lienSujet = evt.target.closest('a[data-sujet]');
+    if (lienSujet) sujetContact = lienSujet.dataset.sujet;
+  });
+
+  // Soumissions de formulaires
+  document.addEventListener('submit', (evt) => {
+    const formulaire = evt.target.closest('form[data-form]');
+    if (!formulaire) return;
+    evt.preventDefault();
+    const gestionnaire = GESTIONNAIRES_FORMULAIRES[formulaire.dataset.form];
+    if (gestionnaire) Promise.resolve(gestionnaire(formulaire)).catch((e) => { console.error(e); showNotification('Une erreur est survenue.', 'error'); });
+  });
+
+  // Aperçu en direct des articles
+  document.addEventListener('input', (evt) => {
+    if (!evt.target.matches('[data-apercu]')) return;
+    const formulaire = evt.target.form;
+    const zone = document.getElementById('apercu-article');
+    if (zone) zone.innerHTML = apercuArticle(lireFormulaire(formulaire));
+  });
+
+  // Échap ferme les modales
+  document.addEventListener('keydown', (evt) => {
+    if (evt.key === 'Escape' && document.getElementById('modale-racine').children.length) fermerModale();
+  });
+
+  document.getElementById('bouton-menu').addEventListener('click', () => {
+    basculerMenuMobile(document.getElementById('menu-mobile').classList.contains('hidden'));
+  });
+
+  window.addEventListener('hashchange', router);
+
+  // Navbar floue au défilement
+  const navbar = document.getElementById('navbar');
+  window.addEventListener('scroll', () => navbar.classList.toggle('nav-floue', window.scrollY > 10), { passive: true });
+
+  // Suivi de l'activité et expiration de session
+  ['click', 'keydown', 'scroll', 'pointermove'].forEach((type) => window.addEventListener(type, signalerActivite, { passive: true }));
+  setInterval(() => {
+    const enAdmin = location.hash.startsWith('#admin');
+    if (enAdmin && !checkSession()) logout('Session expirée après 30 minutes d\'inactivité.');
+  }, 30000);
+
+  // Une déconnexion dans un autre onglet s'applique ici aussi
+  window.addEventListener('storage', (evt) => {
+    if (evt.key === CLES.session && !evt.newValue && location.hash.startsWith('#admin')) logout('Session fermée.');
+  });
+}
+
+function initialiserPage() {
+  document.querySelectorAll('[data-logo-upn]').forEach((img) => {
+    img.src = CONFIG.logoUniversite;
+    img.referrerPolicy = 'no-referrer';
+    img.addEventListener('error', () => {
+      const texte = document.createElement('span');
+      texte.className = 'font-semibold';
+      texte.textContent = 'Université Paris Nanterre';
+      img.replaceWith(texte);
+    }, { once: true });
+  });
+  if (validateURL(CONFIG.cmiFranceUrl)) {
+    document.querySelectorAll('[data-badge-cmi-france]').forEach((badge) => {
+      const lien = document.createElement('a');
+      lien.href = CONFIG.cmiFranceUrl;
+      lien.target = '_blank';
+      lien.rel = 'noopener noreferrer';
+      lien.className = badge.className + ' transition hover:bg-white';
+      lien.title = badge.title + ' (nouvel onglet)';
+      lien.innerHTML = badge.innerHTML;
+      badge.replaceWith(lien);
+    });
+  }
+  document.querySelectorAll('[data-annee]').forEach((el) => { el.textContent = new Date().getFullYear(); });
+  if (validateEmail(CONFIG.emailContact)) {
+    document.querySelectorAll('[data-email-contact]').forEach((el) => {
+      el.innerHTML = `<a class="hover:text-papier" href="mailto:${escapeHTML(CONFIG.emailContact)}">${escapeHTML(CONFIG.emailContact)}</a>`;
+    });
+  }
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  initData();
+  initialiserPage();
+  brancherEcouteurs();
+  if (window.AOS) AOS.init({ duration: 500, easing: 'ease-out', once: true, offset: 40, disable: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+  router();
+});
+  </script>
+</body>
+</html>
