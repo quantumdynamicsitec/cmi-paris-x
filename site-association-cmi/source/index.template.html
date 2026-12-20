@@ -70,6 +70,7 @@
       -webkit-font-smoothing: antialiased;
       font-size: 17px;
     }
+    @media (max-width: 767px) { body { background-attachment: scroll; } }
     :focus-visible { outline: 3px solid #6E3B5E; outline-offset: 3px; border-radius: 6px; }
     ::selection { background: #F0E6DA; }
     /* Notes d'accent : Bitter en italique (plutôt qu'une police « manuscrite ») */
@@ -190,7 +191,7 @@
     <!-- Bandeau université -->
     <div class="border-b border-sable-200 bg-white/60">
       <div class="mx-auto flex max-w-7xl items-center justify-between gap-4 px-5 py-2 text-sm text-encre-70 lg:px-8">
-        <p class="truncate">Association étudiante de l'Université Paris Nanterre</p>
+        <p class="truncate"><span class="sm:hidden">Association étudiante</span><span class="hidden sm:inline">Association étudiante de l'Université Paris Nanterre</span></p>
         <a href="https://www.parisnanterre.fr/" target="_blank" rel="noopener noreferrer" class="flex shrink-0 items-center" aria-label="Site de l'Université Paris Nanterre (nouvel onglet)">
           <img data-logo-upn src="" alt="Université Paris Nanterre" class="logo-upn h-7 w-auto">
         </a>
@@ -256,7 +257,7 @@
   <!-- ===================================================================
        PIED DE PAGE PUBLIC
        =================================================================== -->
-  <footer id="pied-public" class="mt-24 bg-foret text-papier/85">
+  <footer id="pied-public" class="mt-16 md:mt-24 bg-foret text-papier/85">
     <div class="mx-auto grid max-w-7xl gap-12 px-5 py-16 md:grid-cols-2 lg:grid-cols-4 lg:px-8">
       <div>
         <div class="flex items-center gap-3">
@@ -280,13 +281,13 @@
 
       <div>
         <h2 class="mb-5 text-sm font-semibold uppercase tracking-[0.18em] text-sapin-200">Navigation</h2>
-        <ul class="space-y-2.5">
-          <li><a href="#manifeste" class="hover:text-papier">Manifeste</a></li>
-          <li><a href="#formations" class="hover:text-papier">Nos CMI</a></li>
-          <li><a href="#evenements" class="hover:text-papier">Événements</a></li>
-          <li><a href="#articles" class="hover:text-papier">Articles</a></li>
-          <li><a href="#alumni" class="hover:text-papier">Alumni</a></li>
-          <li><a href="#documents" class="hover:text-papier">Documents officiels</a></li>
+        <ul class="space-y-1">
+          <li><a href="#manifeste" class="inline-block py-1.5 hover:text-papier">Manifeste</a></li>
+          <li><a href="#formations" class="inline-block py-1.5 hover:text-papier">Nos CMI</a></li>
+          <li><a href="#evenements" class="inline-block py-1.5 hover:text-papier">Événements</a></li>
+          <li><a href="#articles" class="inline-block py-1.5 hover:text-papier">Articles</a></li>
+          <li><a href="#alumni" class="inline-block py-1.5 hover:text-papier">Alumni</a></li>
+          <li><a href="#documents" class="inline-block py-1.5 hover:text-papier">Documents officiels</a></li>
         </ul>
       </div>
 
@@ -323,8 +324,8 @@
       <div class="mx-auto flex max-w-7xl flex-col items-center justify-between gap-3 px-5 py-6 text-sm text-papier/60 md:flex-row lg:px-8">
         <p>© <span data-annee>2026</span> CMI Paris X · association loi 1901 · RNA W922019399</p>
         <div class="flex flex-wrap justify-center gap-x-6 gap-y-2">
-          <button type="button" data-action="ouvrir-legal" data-legal="mentions" class="hover:text-papier">Mentions légales</button>
-          <button type="button" data-action="ouvrir-legal" data-legal="confidentialite" class="hover:text-papier">Politique de confidentialité</button>
+          <button type="button" data-action="ouvrir-legal" data-legal="mentions" class="inline-block py-1.5 hover:text-papier">Mentions légales</button>
+          <button type="button" data-action="ouvrir-legal" data-legal="confidentialite" class="inline-block py-1.5 hover:text-papier">Politique de confidentialité</button>
         </div>
       </div>
     </div>
@@ -1075,7 +1076,7 @@ function enteteSection(surtitre, titre, intro = '', centre = false) {
   return `
     <div class="${centre ? 'mx-auto text-center' : ''} mb-12 max-w-2xl" data-aos="fade-up">
       <p class="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-bordeaux">${surtitre}</p>
-      <h2 class="font-titre text-4xl font-semibold leading-tight md:text-5xl">${titre}</h2>
+      <h2 class="font-titre text-3xl font-semibold leading-tight sm:text-4xl md:text-5xl">${titre}</h2>
       ${intro ? `<p class="mt-4 text-lg leading-relaxed text-encre-70">${intro}</p>` : ''}
     </div>`;
 }
@@ -1083,9 +1084,9 @@ function enteteSection(surtitre, titre, intro = '', centre = false) {
 function enTetePage(surtitre, titre, intro) {
   return `
     <section class="fond-motif border-b border-sable-200">
-      <div class="mx-auto max-w-7xl px-5 py-16 md:py-20 lg:px-8">
+      <div class="mx-auto max-w-7xl px-5 py-12 md:py-20 lg:px-8">
         <p class="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-bordeaux">${surtitre}</p>
-        <h1 class="max-w-3xl font-titre text-5xl font-semibold leading-[1.05] md:text-6xl">${titre}</h1>
+        <h1 class="max-w-3xl font-titre text-[2.5rem] font-semibold leading-[1.08] sm:text-5xl md:text-6xl">${titre}</h1>
         ${intro ? `<p class="mt-5 max-w-2xl text-lg leading-relaxed text-encre-70">${intro}</p>` : ''}
       </div>
     </section>`;
@@ -1276,7 +1277,7 @@ function blocNewsletter() {
         <div class="relative grid items-center gap-10 lg:grid-cols-2">
           <div>
             <p class="font-main text-3xl text-terre-50">Juste l'essentiel.</p>
-            <h2 id="titre-newsletter" class="mt-1 font-titre text-4xl font-semibold leading-tight md:text-5xl">La lettre de l'asso</h2>
+            <h2 id="titre-newsletter" class="mt-1 font-titre text-3xl font-semibold leading-tight sm:text-4xl md:text-5xl">La lettre de l'asso</h2>
             <p class="mt-4 max-w-lg text-lg leading-relaxed text-papier/85">
               Les dates des prochains événements, les offres de stage relayées par les alumni et les nouvelles des trois CMI.
               Pas de publicité, et tu peux te désinscrire quand tu veux.
@@ -1289,7 +1290,7 @@ function blocNewsletter() {
               <button type="submit" class="btn rounded-full bg-encre px-6 py-3 font-semibold text-papier hover:bg-bordeaux">Je m'abonne</button>
             </div>
             <label class="mt-4 flex items-start gap-3 text-sm text-encre-70">
-              <input name="consent" type="checkbox" class="mt-1 h-4 w-4 shrink-0 accent-[#8E1B2C]">
+              <input name="consent" type="checkbox" class="mt-0.5 h-5 w-5 shrink-0 accent-[#8E1B2C]">
               <span>J'accepte de recevoir la lettre de l'association CMI Paris X. Mon adresse ne sert qu'à cet envoi, jusqu'à ma désinscription. <button type="button" data-action="ouvrir-legal" data-legal="confidentialite" class="font-semibold underline decoration-terre underline-offset-2">En savoir plus</button></span>
             </label>
             <p class="erreur-champ" data-erreur="newsletter" role="alert"></p>
@@ -1309,12 +1310,12 @@ function renderHome() {
   return `
     <!-- Hero -->
     <section class="fond-motif relative overflow-hidden border-b border-sable-200">
-      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 pb-20 pt-14 md:pt-20 lg:grid-cols-12 lg:px-8">
+      <div class="mx-auto grid max-w-7xl items-center gap-10 px-5 pb-14 pt-10 sm:pb-20 sm:pt-14 md:pt-20 lg:grid-cols-12 lg:gap-14 lg:px-8">
         <div class="lg:col-span-7">
           <p class="mb-5 inline-flex items-center gap-2 rounded-full border border-sable-300 bg-white/70 px-4 py-1.5 text-sm font-semibold text-encre-70">
             <span class="h-2 w-2 rounded-full bg-sapin" aria-hidden="true"></span> CMI Paris X · Association loi 1901 · Université Paris Nanterre
           </p>
-          <h1 class="font-titre text-5xl font-semibold leading-[1.02] sm:text-6xl lg:text-7xl">
+          <h1 class="font-titre text-[2.5rem] font-semibold leading-[1.05] sm:text-6xl lg:text-7xl">
             Trois CMI, une seule <span class="souligne-main">bannière${SOULIGNE_SVG}</span>.
           </h1>
           <p class="mt-7 max-w-xl text-lg leading-relaxed text-encre-70 md:text-xl">
@@ -1326,11 +1327,11 @@ function renderHome() {
             <a href="#formations" class="btn inline-flex items-center justify-center gap-2 rounded-full bg-bordeaux px-7 py-3.5 font-semibold text-papier shadow-md hover:bg-bordeaux-600">Découvrir nos formations <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a>
             <a href="#alumni" class="btn inline-flex items-center justify-center gap-2 rounded-full border-2 border-encre px-7 py-3.5 font-semibold hover:bg-encre hover:text-papier">Rejoindre le réseau</a>
           </div>
-          <p class="mt-8 font-main text-3xl text-terre">ATE, TTP, D3S… et toi ?</p>
+          <p class="mt-8 font-main text-2xl text-terre sm:text-3xl">ATE, TTP, D3S… et toi ?</p>
         </div>
 
         <!-- Les trois CMI, comme des fiches posées sur la table -->
-        <div class="relative mx-auto h-[400px] w-full max-w-md lg:col-span-5" aria-label="Les trois CMI de l'association">
+        <div class="relative mx-auto hidden h-[400px] w-full max-w-md sm:block lg:col-span-5" aria-label="Les trois CMI de l'association">
           ${formations.map((f, i) => {
             const positions = ['left-0 top-4 -rotate-6 bg-white', 'right-0 top-28 rotate-3 bg-sable', 'left-8 top-[230px] -rotate-2 bg-white'];
             return `
@@ -1348,17 +1349,17 @@ function renderHome() {
     </section>
 
     <!-- Nos CMI -->
-    <section class="mx-auto max-w-7xl px-5 py-24 lg:px-8">
+    <section class="mx-auto max-w-7xl px-5 py-16 md:py-24 lg:px-8">
       ${enteteSection('Nos formations', 'Trois cursus, une même association', 'Le CMI est une formation d\'ingénieur à l\'université, en cinq ans, adossée à une licence puis à un master, avec davantage de projets, de stages et d\'ouverture.')}
       <div class="grid gap-7 md:grid-cols-3">${formations.map((f) => carteFormation(f)).join('')}</div>
     </section>
 
     <!-- Manifeste (aperçu) -->
     <section class="border-y border-sable-200 bg-white">
-      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 py-24 lg:grid-cols-2 lg:px-8">
+      <div class="mx-auto grid max-w-7xl items-center gap-14 px-5 py-16 md:py-24 lg:grid-cols-2 lg:px-8">
         <div data-aos="fade-up">
           <p class="mb-3 text-sm font-semibold uppercase tracking-[0.2em] text-bordeaux">Notre manifeste</p>
-          <blockquote class="font-titre text-4xl font-semibold leading-tight md:text-5xl">« Personne ne réussit son CMI tout seul. »</blockquote>
+          <blockquote class="font-titre text-3xl font-semibold leading-tight sm:text-4xl md:text-5xl">« Personne ne réussit son CMI tout seul. »</blockquote>
           <p class="mt-6 text-lg leading-relaxed text-encre-70">
             C'est l'idée qui nous rassemble. Un CMI est exigeant, et il se vit mieux à plusieurs :
             entre promotions, entre les trois cursus, et avec celles et ceux qui sont passés avant nous.
@@ -1383,7 +1384,7 @@ function renderHome() {
     ${blocBureau()}
 
     <!-- Événements -->
-    <section class="mx-auto max-w-7xl px-5 py-24 lg:px-8">
+    <section class="mx-auto max-w-7xl px-5 py-16 md:py-24 lg:px-8">
       <div class="flex flex-col justify-between gap-4 md:flex-row md:items-end">
         ${enteteSection('Agenda', 'Les prochains rendez-vous')}
         <a href="#evenements" class="mb-12 inline-flex items-center gap-2 font-semibold text-bordeaux">Tout l'agenda <i class="fa-solid fa-arrow-right text-sm" aria-hidden="true"></i></a>
@@ -1425,7 +1426,7 @@ const PILIERS = [
 function renderManifeste() {
   return `
     ${enTetePage('Manifeste', 'Ce qui nous tient à cœur', '')}
-    <section class="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+    <section class="mx-auto max-w-7xl px-5 py-14 md:py-20 lg:px-8">
       <div class="grid gap-14 lg:grid-cols-12">
         <div class="lg:col-span-7" data-aos="fade-up">
           <div class="space-y-5 text-lg leading-relaxed text-encre-70">
@@ -1487,7 +1488,7 @@ function renderManifeste() {
 function renderFormations() {
   return `
     ${enTetePage('Nos CMI', 'Trois cursus d\'ingénierie à Paris Nanterre', 'Trois disciplines, deux campus, une même exigence : chaque CMI s\'appuie sur une licence puis un master de l\'université, et ajoute des enseignements, des projets, des stages et une mobilité internationale pour obtenir le label national CMI-Figure.')}
-    <section class="mx-auto max-w-7xl px-5 py-20 lg:px-8">
+    <section class="mx-auto max-w-7xl px-5 py-14 md:py-20 lg:px-8">
       <div class="grid gap-7 lg:grid-cols-3">${getFormations().map((f) => carteFormation(f, true)).join('')}</div>
       <p class="mt-10 max-w-2xl text-encre-70" data-aos="fade-up">
         Les informations officielles (programmes, admissions, calendrier) se trouvent sur les sites de l'université.
@@ -1718,7 +1719,7 @@ function renderAdmin(section) {
         <div class="flex h-16 items-center justify-between gap-4 px-5">
           <div class="flex items-center gap-3">
             <img src="assets/logo-cmi-symbole.png" alt="" class="h-9 w-auto">
-            <p class="font-titre text-xl font-semibold">Bienvenue, ${escapeHTML(session.user)}</p>
+            <p class="truncate font-titre text-lg font-semibold sm:text-xl">Bienvenue, ${escapeHTML(session.user)}</p>
           </div>
           <div class="flex items-center gap-2">
             <a href="#accueil" class="btn hidden rounded-full px-4 py-2 text-sm font-semibold hover:bg-sable sm:inline-flex">Voir le site</a>
@@ -1831,8 +1832,8 @@ function adminArticles() {
           <tbody>${liste.map((ar) => `<tr><td class="font-semibold">${escapeHTML(ar.title)}</td><td class="whitespace-nowrap">${escapeHTML(formatDate(ar.createdAt, { day: '2-digit', month: 'short', year: 'numeric' }))}</td><td>${escapeHTML(ar.author)}</td><td>${actionsLigne('article', ar.id)}</td></tr>`).join('')}</tbody>
         </table></div>` : '<p class="text-encre-70">Aucun article publié pour le moment.</p>'}
     </section>
-    <div class="grid gap-8 xl:grid-cols-2">
-      <section class="rounded-3xl border border-sable-200 bg-white p-6">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-2">
+      <section class="min-w-0 rounded-3xl border border-sable-200 bg-white p-5 sm:p-6">
         <h2 class="mb-5 font-titre text-2xl font-semibold">${a ? 'Modifier l\'article' : 'Nouvel article'}</h2>
         <form data-form="article" class="space-y-4" novalidate>
           ${champCsrf()}
@@ -1892,7 +1893,7 @@ function adminTemoignages() {
           ${champ({ nom: 'role', libelle: 'Poste', valeur: t?.role, attributs: 'maxlength="100"' })}
           ${champ({ nom: 'quote', libelle: 'Citation', type: 'textarea', valeur: t?.quote, attributs: 'rows="4" maxlength="500"', aide: 'Une cinquantaine de mots, dans les mots de la personne.' })}
           <div>
-            <label class="flex items-start gap-3"><input type="checkbox" name="consent" class="mt-1 h-4 w-4 accent-[#8E1B2C]" ${t?.consent ? 'checked' : ''}><span>J'ai l'accord écrit de cette personne pour publier son témoignage.</span></label>
+            <label class="flex items-start gap-3"><input type="checkbox" name="consent" class="mt-0.5 h-5 w-5 shrink-0 accent-[#8E1B2C]" ${t?.consent ? 'checked' : ''}><span>J'ai l'accord écrit de cette personne pour publier son témoignage.</span></label>
             <p class="erreur-champ" data-erreur="consent"></p>
           </div>
           ${boutonsFormulaire(!!t, 'Ajouter le témoignage')}
@@ -2006,9 +2007,9 @@ function adminStatistiques() {
       ${carteCompteur('Abonnés', s.totalSubscribers, 'fa-envelope-open-text', `${s.subscribersThisMonth} ce mois-ci`)}
       ${carteCompteur('Messages', s.totalMessages, 'fa-inbox', `${s.unreadMessages} non lu${s.unreadMessages > 1 ? 's' : ''}`)}
     </div>
-    <div class="grid gap-8 xl:grid-cols-2">
-      <section class="rounded-3xl border border-sable-200 bg-white p-6"><h2 class="mb-4 font-titre text-2xl font-semibold">Inscriptions à la newsletter (6 derniers mois)</h2><div class="relative h-72"><canvas id="graphique-newsletter" data-graphique role="img" aria-label="Graphique en barres des inscriptions par mois"></canvas></div></section>
-      <section class="rounded-3xl border border-sable-200 bg-white p-6"><h2 class="mb-4 font-titre text-2xl font-semibold">Types d'événements</h2><div class="relative h-72"><canvas id="graphique-types" data-graphique role="img" aria-label="Répartition des événements par type"></canvas></div></section>
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-2">
+      <section class="min-w-0 rounded-3xl border border-sable-200 bg-white p-5 sm:p-6"><h2 class="mb-4 font-titre text-2xl font-semibold">Inscriptions à la newsletter (6 derniers mois)</h2><div class="relative h-72"><canvas id="graphique-newsletter" data-graphique role="img" aria-label="Graphique en barres des inscriptions par mois"></canvas></div></section>
+      <section class="min-w-0 rounded-3xl border border-sable-200 bg-white p-5 sm:p-6"><h2 class="mb-4 font-titre text-2xl font-semibold">Types d'événements</h2><div class="relative h-72"><canvas id="graphique-types" data-graphique role="img" aria-label="Répartition des événements par type"></canvas></div></section>
     </div>`;
 }
 
@@ -2043,8 +2044,8 @@ function adminParametres() {
   const identifiants = getData(CLES.credentials);
   return `
     ${titreAdmin('Paramètres')}
-    <div class="grid gap-8 xl:grid-cols-2">
-      <section class="rounded-3xl border border-sable-200 bg-white p-6">
+    <div class="grid grid-cols-1 gap-8 xl:grid-cols-2">
+      <section class="min-w-0 rounded-3xl border border-sable-200 bg-white p-5 sm:p-6">
         <h2 class="mb-2 font-titre text-2xl font-semibold">Changer le mot de passe</h2>
         <p class="mb-5 text-sm text-encre-50">${identifiants.updatedAt ? 'Dernière modification : ' + escapeHTML(formatDate(identifiants.updatedAt, { day: 'numeric', month: 'long', year: 'numeric' })) : 'Le mot de passe par défaut est toujours actif.'}</p>
         <form data-form="mot-de-passe" class="space-y-4" novalidate>
@@ -2226,9 +2227,13 @@ function afficherVue(fonctionRendu, estAdmin) {
     document.getElementById('entete-public').hidden = estAdmin;
     document.getElementById('pied-public').hidden = estAdmin;
     mettreAJourMenu();
+    if (estAdmin) {
+      const lienActif = document.querySelector('.admin-lien[aria-current="page"]');
+      if (lienActif) lienActif.parentElement.parentElement.scrollLeft = lienActif.offsetLeft - 12;
+    }
     if (!premierRendu) window.scrollTo(0, 0);
     app.classList.remove('vue-sortie');
-    if (window.AOS) AOS.refreshHard();
+    if (window.AOS) AOS.refreshHard(); if (window.matchMedia('(max-width: 767px)').matches) document.querySelectorAll('[data-aos]').forEach((el) => el.classList.add('aos-animate'));
     if (estAdmin && routeCourante().sousVue === 'statistiques') renderCharts();
     premierRendu = false;
   };
@@ -2414,7 +2419,7 @@ const ACTIONS = {
   'deconnexion': () => { logout(); showNotification('Tu es déconnecté·e.', 'info'); },
   'lire-article': (el) => ouvrirArticle(el.dataset.id),
   'ouvrir-legal': (el) => ouvrirLegal(el.dataset.legal),
-  'filtrer-evenements': (el) => { filtreEvenement = el.dataset.type; document.getElementById('app').innerHTML = renderEvents(); if (window.AOS) AOS.refreshHard(); },
+  'filtrer-evenements': (el) => { filtreEvenement = el.dataset.type; document.getElementById('app').innerHTML = renderEvents(); if (window.AOS) AOS.refreshHard(); if (window.matchMedia('(max-width: 767px)').matches) document.querySelectorAll('[data-aos]').forEach((el) => el.classList.add('aos-animate')); },
   'annuler-edition': () => { edition = { ...edition, evenement: null, article: null, temoignage: null }; router(); },
 
   'modifier-evenement': (el) => { edition.evenement = el.dataset.id; router(); },
@@ -2554,7 +2559,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initData();
   initialiserPage();
   brancherEcouteurs();
-  if (window.AOS) AOS.init({ duration: 500, easing: 'ease-out', once: true, offset: 40, disable: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+  // Animations d'apparition : coupées sur téléphone (positions faussées par le chargement tardif des polices et images)
+  if (window.AOS) {
+    AOS.init({ duration: 500, easing: 'ease-out', once: true, offset: 40, disable: () => window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches });
+    window.addEventListener('load', () => AOS.refresh());
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => AOS.refresh());
+  } else {
+    document.querySelectorAll('[data-aos]').forEach((el) => el.removeAttribute('data-aos'));
+  }
   router();
 });
   </script>
