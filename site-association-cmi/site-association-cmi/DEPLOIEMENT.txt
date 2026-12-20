@@ -1,0 +1,26 @@
+METTRE LE SITE EN LIGNE (gratuit)
+
+OPTION 1 - GITHUB PAGES (tout se fait dans le navigateur)
+  1. Se connecter sur https://github.com (créer un compte si besoin,
+     idéalement au nom de l'association avec cmi.nanterre@gmail.com).
+  2. Bouton « + » en haut à droite > « New repository ».
+     Nom : cmi-paris-x   ·   Visibilité : Public   ·   « Create repository ».
+  3. Sur la page du dépôt : lien « uploading an existing file ».
+     Glisser TOUT LE CONTENU du dossier (index.html, assets, docs, source,
+     .nojekyll...) puis « Commit changes ».
+  4. Onglet « Settings » > « Pages » > Source : « Deploy from a branch »,
+     Branch : « main » / « (root) » > « Save ».
+  5. Après 1 à 2 minutes, l'adresse s'affiche en haut de la page Pages :
+     https://<nom-du-compte>.github.io/cmi-paris-x/
+
+OPTION 2 - VERCEL (après l'option 1)
+  1. Se connecter sur https://vercel.com avec le compte GitHub.
+  2. « Add New... » > « Project » > importer le dépôt cmi-paris-x.
+  3. Framework Preset : « Other », ne rien changer d'autre > « Deploy ».
+  4. Adresse obtenue : https://cmi-paris-x.vercel.app (ou proche).
+  Chaque modification envoyée sur GitHub met le site à jour automatiquement.
+
+À SAVOIR
+  - Le fichier lancer-site.bat ne sert qu'en local, il peut rester dans le dépôt.
+  - Ce qui est saisi dans l'espace bureau n'est visible que dans le navigateur
+    de la personne qui l'a saisi (voir LISEZMOI.txt).
