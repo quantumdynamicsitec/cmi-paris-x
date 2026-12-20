@@ -70,6 +70,7 @@
       -webkit-font-smoothing: antialiased;
       font-size: 17px;
     }
+    @media (max-width: 767px) { body { background-attachment: scroll; } }
     :focus-visible { outline: 3px solid #6E3B5E; outline-offset: 3px; border-radius: 6px; }
     ::selection { background: #F0E6DA; }
     /* Notes d'accent : Bitter en italique (plutôt qu'une police « manuscrite ») */
@@ -2232,7 +2233,7 @@ function afficherVue(fonctionRendu, estAdmin) {
     }
     if (!premierRendu) window.scrollTo(0, 0);
     app.classList.remove('vue-sortie');
-    if (window.AOS) AOS.refreshHard();
+    if (window.AOS) AOS.refreshHard(); if (window.matchMedia('(max-width: 767px)').matches) document.querySelectorAll('[data-aos]').forEach((el) => el.classList.add('aos-animate'));
     if (estAdmin && routeCourante().sousVue === 'statistiques') renderCharts();
     premierRendu = false;
   };
@@ -2418,7 +2419,7 @@ const ACTIONS = {
   'deconnexion': () => { logout(); showNotification('Tu es déconnecté·e.', 'info'); },
   'lire-article': (el) => ouvrirArticle(el.dataset.id),
   'ouvrir-legal': (el) => ouvrirLegal(el.dataset.legal),
-  'filtrer-evenements': (el) => { filtreEvenement = el.dataset.type; document.getElementById('app').innerHTML = renderEvents(); if (window.AOS) AOS.refreshHard(); },
+  'filtrer-evenements': (el) => { filtreEvenement = el.dataset.type; document.getElementById('app').innerHTML = renderEvents(); if (window.AOS) AOS.refreshHard(); if (window.matchMedia('(max-width: 767px)').matches) document.querySelectorAll('[data-aos]').forEach((el) => el.classList.add('aos-animate')); },
   'annuler-edition': () => { edition = { ...edition, evenement: null, article: null, temoignage: null }; router(); },
 
   'modifier-evenement': (el) => { edition.evenement = el.dataset.id; router(); },
@@ -2558,7 +2559,14 @@ document.addEventListener('DOMContentLoaded', () => {
   initData();
   initialiserPage();
   brancherEcouteurs();
-  if (window.AOS) AOS.init({ duration: 500, easing: 'ease-out', once: true, offset: 40, disable: window.matchMedia('(prefers-reduced-motion: reduce)').matches });
+  // Animations d'apparition : coupées sur téléphone (positions faussées par le chargement tardif des polices et images)
+  if (window.AOS) {
+    AOS.init({ duration: 500, easing: 'ease-out', once: true, offset: 40, disable: () => window.matchMedia('(max-width: 767px), (prefers-reduced-motion: reduce)').matches });
+    window.addEventListener('load', () => AOS.refresh());
+    if (document.fonts && document.fonts.ready) document.fonts.ready.then(() => AOS.refresh());
+  } else {
+    document.querySelectorAll('[data-aos]').forEach((el) => el.removeAttribute('data-aos'));
+  }
   router();
 });
   </script>
